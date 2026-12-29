@@ -29,11 +29,11 @@
   &nbsp;&middot;&nbsp;
   <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Setup.exe"><strong>Windows Setup (.exe)</strong></a>
   &nbsp;&middot;&nbsp;
+  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk"><strong>Android (.apk)</strong></a>
+  &nbsp;&middot;&nbsp;
   <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Portable_win64.zip"><strong>Portable (.zip)</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/archive/refs/tags/v2.0.0.zip"><strong>Source (.zip)</strong></a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://jinsu-2005.github.io/tower-to-galaxy-game/#trailer"><strong>Trailer</strong></a>
 </p>
 
 ---
@@ -72,6 +72,10 @@
       <p>
         <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Setup.exe">
           <img src="https://img.shields.io/badge/Windows_Setup-31_MB_EXE-F5C14E?style=for-the-badge&labelColor=131833" alt="Download Windows Setup EXE" />
+        </a>
+        <br/>
+        <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk">
+          <img src="https://img.shields.io/badge/Android_APK-29_MB_ARM64-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=131833" alt="Download Android APK" />
         </a>
         <br/>
         <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Portable_win64.zip">
@@ -154,13 +158,13 @@ I wanted something calm, clean, and actually fun to get good at — whether you'
 
 | Build | Size | Direct Link |
 | :--- | :--- | :--- |
+| **Android APK (ARM64, Signed)** | `29 MB` | [TowerToGalaxy_v2.0.0_release.apk](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk) |
 | **Windows Installer** | `31 MB` | [TowerToGalaxy_v2.0.0_Setup.exe](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Setup.exe) |
 | **Windows Portable** | `40 MB` | [TowerToGalaxy_v2.0.0_Portable_win64.zip](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Portable_win64.zip) |
 | **Source Code (ZIP)** | — | [v2.0.0.zip](https://github.com/jinsu-2005/tower-to-galaxy-game/archive/refs/tags/v2.0.0.zip) |
 | **Source Code (TAR.GZ)** | — | [v2.0.0.tar.gz](https://github.com/jinsu-2005/tower-to-galaxy-game/archive/refs/tags/v2.0.0.tar.gz) |
 | **Source Repository** | — | [github.com/jinsu-2005/tower-to-galaxy-game](https://github.com/jinsu-2005/tower-to-galaxy-game) |
 | **Microsoft Store** | — | Launching today! *(Will link straight to Store once approved)* |
-| **Android Release APK** | — | Watch [Releases](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/tag/v2.0.0) (or build from source below) |
 
 ---
 
