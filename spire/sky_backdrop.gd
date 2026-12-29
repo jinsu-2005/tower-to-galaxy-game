@@ -161,6 +161,7 @@ func _build_sky_pillars() -> void:
 
 	_pillars_mm = MultiMeshInstance3D.new()
 	_pillars_mm.name = "SkyPillarsMultiMesh"
+	_pillars_mm.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_pillars_mm.multimesh = mm
 	_pillars_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if PaletteCatalog != null:
@@ -226,6 +227,7 @@ func _build_low_poly_clouds() -> void:
 
 	_clouds_mm = MultiMeshInstance3D.new()
 	_clouds_mm.name = "CloudsMultiMesh"
+	_clouds_mm.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_clouds_mm.multimesh = mm
 	_clouds_mm.material_override = _cloud_mat
 	_clouds_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

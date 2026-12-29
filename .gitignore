@@ -16,6 +16,12 @@ export_credentials.cfg
 *.idsig
 *.tmp
 
+# Local Windows MSIX signing / Partner Center identity overrides (never commit!)
+packaging/windows/msix/msix.config.local.json
+packaging/windows/msix/AppxManifest.xml
+*.msix
+*.msixupload
+
 # OS / IDE noise
 .DS_Store
 Thumbs.db

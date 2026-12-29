@@ -128,9 +128,69 @@ var _chrono_remaining: float = 0.0
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
+	_configure_desktop_window()
 	_configure_lighting_defaults()
 	_build_world_systems()
 	enter_splash()
+
+
+func _configure_desktop_window() -> void:
+	if OS.get_name() == "Android" or OS.get_name() == "iOS":
+		return
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_min_size(Vector2i(420, 640))
+	if _has_cli_resolution_override():
+		return
+	# If launched via CLI --resolution (Godot strips --resolution before GDScript sees cmdline args),
+	# respect the requested custom viewport size instead of snapping back to 1280x720.
+	var cur_sz: Vector2i = DisplayServer.window_get_size()
+	if cur_sz != Vector2i(1280, 720):
+		return
+	var saved_mode: String = SaveManager.display_mode if SaveManager != null else "windowed"
+	apply_desktop_display_mode(saved_mode, false)
+
+
+func _has_cli_resolution_override() -> bool:
+	for arg: String in OS.get_cmdline_args():
+		if arg == "--resolution" or arg.begins_with("--resolution="):
+			return true
+	return false
+
+
+func apply_desktop_display_mode(mode: String, persist: bool = true) -> void:
+	var norm_mode: String = "fullscreen" if mode.to_lower() == "fullscreen" else "windowed"
+	if persist and SaveManager != null:
+		SaveManager.set_display_mode(norm_mode)
+	if OS.get_name() != "Android" and OS.get_name() != "iOS" and DisplayServer.get_name() != "headless":
+		if norm_mode == "fullscreen":
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		else:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+			var scr: int = DisplayServer.window_get_current_screen()
+			var usable: Rect2i = DisplayServer.screen_get_usable_rect(scr)
+			var target_w: int = mini(1280, maxi(420, int(float(usable.size.x) * 0.90)))
+			var target_h: int = mini(720, maxi(640, int(float(usable.size.y) * 0.88)))
+			var target_sz: Vector2i = Vector2i(target_w, target_h)
+			DisplayServer.window_set_size(target_sz)
+			var centered_pos: Vector2i = usable.position + (usable.size - target_sz) / 2
+			DisplayServer.window_set_position(centered_pos)
+	if _hud != null:
+		_hud.refresh_display_mode_ui()
+
+
+func toggle_desktop_display_mode() -> void:
+	var cur_mode: String = SaveManager.display_mode if SaveManager != null else "windowed"
+	var next_mode: String = "windowed" if cur_mode == "fullscreen" else "fullscreen"
+	apply_desktop_display_mode(next_mode, true)
+
+
+func _on_quit_requested() -> void:
+	if SaveManager != null:
+		SaveManager.save_progress()
+	if DisplayServer.get_name() != "headless":
+		get_tree().quit()
 
 
 func _exit_tree() -> void:
@@ -209,8 +269,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key_ev.pressed and not key_ev.echo:
 			match key_ev.keycode:
 				KEY_R:
-					if OS.is_debug_build() and (app_flow == AppFlow.PLAYING or app_flow == AppFlow.GAMEOVER or app_flow == AppFlow.PAUSED or app_flow == AppFlow.VICTORY):
+					if app_flow == AppFlow.PLAYING or app_flow == AppFlow.GAMEOVER or app_flow == AppFlow.PAUSED or app_flow == AppFlow.VICTORY:
 						restart_current_mode()
+						get_viewport().set_input_as_handled()
+					return
+				KEY_Q:
+					if app_flow == AppFlow.PLAYING and state == RunState.AIMING and (_hud == null or not _hud.is_modal_open()):
+						activate_chrono_calm()
+						get_viewport().set_input_as_handled()
+					return
+				KEY_E:
+					if app_flow == AppFlow.PLAYING and (_hud == null or not _hud.is_modal_open()):
+						activate_golden_brace()
 						get_viewport().set_input_as_handled()
 					return
 				KEY_1:
@@ -232,8 +302,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if app_flow != AppFlow.PLAYING:
 		if app_flow == AppFlow.GAMEOVER and event.is_action_pressed("drop_block") and _retry_lock_timer <= 0.0:
-			restart_current_mode()
-			get_viewport().set_input_as_handled()
+			if not (event is InputEventKey and (event as InputEventKey).alt_pressed):
+				restart_current_mode()
+				get_viewport().set_input_as_handled()
 		return
 
 	if state == RunState.PAUSED or _hud_touch_guard_timer > 0.0:
@@ -245,13 +316,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch: InputEventScreenTouch = event as InputEventScreenTouch
 		if touch.pressed and touch.index == 0:
-			trigger_tap = true
+			if _hud == null or not _hud.is_point_over_interactive_button(touch.position):
+				trigger_tap = true
 	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			trigger_tap = true
+			var hovered: Control = get_viewport().gui_get_hovered_control()
+			var over_btn: bool = (hovered is BaseButton) or (_hud != null and _hud.is_point_over_interactive_button(mb.position))
+			if not over_btn:
+				trigger_tap = true
 	elif event.is_action_pressed("drop_block"):
-		trigger_tap = true
+		if not (event is InputEventKey and (event as InputEventKey).alt_pressed):
+			trigger_tap = true
 
 	if trigger_tap:
 		handle_primary_tap()
@@ -1631,6 +1707,8 @@ func _build_world_systems() -> void:
 	_hud.chrono_calm_requested.connect(activate_chrono_calm)
 	_hud.golden_brace_requested.connect(activate_golden_brace)
 	_hud.hud_touch_consumed.connect(notify_hud_button_interaction)
+	_hud.display_mode_toggle_requested.connect(toggle_desktop_display_mode)
+	_hud.quit_requested.connect(_on_quit_requested)
 	add_child(_hud)
 
 

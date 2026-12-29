@@ -12,6 +12,9 @@ uniform vec3 zenith_color : source_color = vec3(0.11, 0.13, 0.30);
 uniform vec3 sun_halo_color : source_color = vec3(1.0, 0.88, 0.65);
 uniform float sun_halo_strength : hint_range(0.0, 2.0) = 0.72;
 uniform float star_intensity : hint_range(0.0, 1.0) = 0.65;
+uniform float nebula_intensity : hint_range(0.0, 1.5) = 0.0;
+uniform vec3 nebula_color_a : source_color = vec3(0.46, 0.28, 0.86);
+uniform vec3 nebula_color_b : source_color = vec3(0.22, 0.74, 0.90);
 
 float hash21(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -39,24 +42,60 @@ void sky() {
 		col += sun_halo_color * (wide_glow + warm_rim);
 	}
 
-	// Crisp dual-harmonic twinkling procedural stars across the upper violet/indigo third of the frame
-	if (star_intensity > 0.01 && v > 0.46) {
-		vec2 star_uv = vec2(atan(dir.x, dir.z) * 5.2, dir.y * 14.0);
+	// Painted diagonal Milky Way nebula ribbon for Starry Night & Deep Galaxy moods (strictly integer az harmonics -> 0 seam!)
+	float az = atan(dir.x, dir.z);
+	float ribbon_mask = 0.0;
+	if (nebula_intensity > 0.01 && v > 0.18) {
+		float ribbon_center = 0.56 + 0.16 * sin(az + 0.65) + 0.05 * cos(2.0 * az - 0.90);
+		float d_ribbon = abs(v - ribbon_center);
+		float veil = exp(-d_ribbon * d_ribbon * 18.0);
+		float core = exp(-d_ribbon * d_ribbon * 72.0);
+		float wisp_a = 0.55 + 0.45 * sin(4.0 * az + v * 11.0 + TIME * 0.04);
+		float wisp_b = 0.55 + 0.45 * cos(7.0 * az - v * 16.0 - TIME * 0.03);
+		float wisp = mix(wisp_a, wisp_a * wisp_b * 1.35, 0.55);
+		float elev_fade = smoothstep(0.18, 0.52, v);
+		vec3 neb_col = mix(nebula_color_a, nebula_color_b, clamp(core * 1.25 + 0.25 * wisp_b, 0.0, 1.0));
+		col += neb_col * (veil * 0.24 + core * 0.32) * wisp * elev_fade * nebula_intensity;
+		ribbon_mask = clamp(veil * elev_fade, 0.0, 1.0);
+	}
+
+	// Crisp dual-harmonic twinkling procedural stars across the mid-to-upper sky (visible from Mood ~0.9+)
+	if (star_intensity > 0.01 && v > 0.32) {
+		vec2 star_uv = vec2(az * 5.2, dir.y * 14.0);
 		vec2 grid = star_uv * 4.8;
 		vec2 cell = floor(grid);
 		vec2 f = fract(grid) - 0.5;
 		float h = hash21(cell);
-		if (h > 0.89) {
+		float density_cut = mix(0.89, 0.855, clamp(nebula_intensity * 0.7, 0.0, 1.0));
+		if (h > density_cut) {
 			vec2 offset = vec2(hash21(cell + 17.3), hash21(cell + 41.7)) - 0.5;
 			float dist = length(f - offset * 0.52);
-			float size = mix(0.045, 0.11, fract(h * 31.7));
+			float size = mix(0.048, 0.118, fract(h * 31.7));
 			float star = smoothstep(size, 0.0, dist);
 			float twinkle = 0.68
 				+ 0.22 * sin(TIME * (1.7 + fract(h * 19.0) * 2.4) + h * 62.8)
 				+ 0.10 * cos(TIME * (0.9 + fract(h * 11.0) * 1.9) + h * 29.4);
-			float height_fade = smoothstep(0.48, 0.84, v);
-			vec3 star_tint = mix(vec3(1.0, 0.95, 0.84), vec3(0.84, 0.91, 1.0), fract(h * 13.0));
-			col += star_tint * star * twinkle * height_fade * star_intensity * 1.15;
+			float height_fade = smoothstep(0.34, 0.76, v);
+			vec3 star_tint = mix(vec3(1.0, 0.95, 0.84), vec3(0.82, 0.92, 1.0), fract(h * 13.0));
+			col += star_tint * star * twinkle * height_fade * star_intensity * 1.22;
+		}
+	}
+
+	// Fine secondary deep-space stardust layer concentrated along the galaxy band in Starry Night / Deep Galaxy
+	if (star_intensity > 0.52 && v > 0.36) {
+		vec2 dust_grid = vec2(az * 5.2, dir.y * 14.0) * 9.4;
+		vec2 d_cell = floor(dust_grid);
+		vec2 d_f = fract(dust_grid) - 0.5;
+		float dh = hash21(d_cell + 113.7);
+		float dust_cut = mix(0.925, 0.865, clamp(ribbon_mask * 0.85 + nebula_intensity * 0.25, 0.0, 1.0));
+		if (dh > dust_cut) {
+			vec2 d_off = vec2(hash21(d_cell + 29.1), hash21(d_cell + 61.3)) - 0.5;
+			float d_dist = length(d_f - d_off * 0.48);
+			float d_star = smoothstep(0.085, 0.0, d_dist);
+			float d_twinkle = 0.72 + 0.28 * sin(TIME * (2.2 + fract(dh * 17.0) * 2.6) + dh * 47.0);
+			float d_fade = smoothstep(0.38, 0.72, v) * smoothstep(0.52, 0.95, star_intensity);
+			vec3 d_tint = mix(vec3(0.96, 0.92, 1.0), vec3(0.75, 0.94, 1.0), fract(dh * 23.0));
+			col += d_tint * d_star * d_twinkle * d_fade * (0.58 + 0.52 * ribbon_mask);
 		}
 	}
 

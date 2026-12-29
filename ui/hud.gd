@@ -24,6 +24,8 @@ signal pause_requested(paused: bool)
 signal chrono_calm_requested()
 signal golden_brace_requested()
 signal hud_touch_consumed()
+signal display_mode_toggle_requested()
+signal quit_requested()
 
 const ICON_SOUND_ON: Texture2D = preload("res://assets/icons/icon_sound_on.svg")
 const ICON_SOUND_OFF: Texture2D = preload("res://assets/icons/icon_sound_off.svg")
@@ -78,6 +80,9 @@ var _title_settings_btn: Button
 var _title_play_btn: Button
 var _title_modes_btn: Button
 var _title_workshop_btn: Button
+var _title_quit_btn: Button
+var _title_cta_col: VBoxContainer
+var _title_sub_row: HBoxContainer
 var _title_signature_label: Label
 
 # Instant Arcade Modes Screen & Tabbed World Map
@@ -116,10 +121,12 @@ var _chrono_wrap: Control
 var _chrono_btn: Button
 var _chrono_arc: ChronoArcRing
 var _chrono_badge_lbl: Label
+var _chrono_keycap: PanelContainer
 var _chrono_remaining_ui: float = 0.0
 var _brace_wrap: Control
 var _brace_btn: Button
 var _brace_badge_lbl: Label
+var _brace_keycap: PanelContainer
 
 var _tap_hint_holder: MarginContainer
 var _tap_hint_pill: PanelContainer
@@ -143,6 +150,8 @@ var _settings_card: PanelContainer
 var _settings_sfx_tile: Button
 var _settings_music_tile: Button
 var _settings_haptics_tile: Button
+var _settings_display_tile: Button
+var _settings_controls_panel: PanelContainer
 var _settings_brand_title_label: Label
 var _settings_credits_label: Label
 var _settings_back_btn: Button
@@ -153,10 +162,12 @@ var _pause_card: PanelContainer
 var _pause_sfx_tile: Button
 var _pause_music_tile: Button
 var _pause_haptics_tile: Button
+var _pause_display_tile: Button
 var _pause_workshop_btn: Button
 var _pause_resume_btn: Button
 var _pause_restart_btn: Button
 var _pause_home_btn: Button
+var _pause_quit_btn: Button
 
 # Game Over Modal
 var _gameover_overlay: CenterContainer
@@ -217,23 +228,44 @@ var _vic_auto_active: bool = false
 var _vic_auto_remaining: float = 0.0
 
 
+static func is_desktop_platform() -> bool:
+	var os_name: String = OS.get_name()
+	return os_name != "Android" and os_name != "iOS"
+
+
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui_tree()
 	_sync_from_save()
 	_connect_events()
+	if safe_area != null:
+		_apply_layout_profile(safe_area.active_layout_profile)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if get_tree().paused and event is InputEventKey:
+	if event is InputEventKey:
 		var kev: InputEventKey = event as InputEventKey
-		if kev.pressed and not kev.echo and kev.keycode == KEY_ESCAPE:
-			if is_submodal_open():
-				close_active_submodal()
-			else:
-				pause_requested.emit(false)
-			get_viewport().set_input_as_handled()
+		if kev.pressed and not kev.echo:
+			if is_desktop_platform() and (
+				kev.keycode == KEY_F11
+				or (kev.alt_pressed and (kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER))
+			):
+				display_mode_toggle_requested.emit()
+				get_viewport().set_input_as_handled()
+				return
+			if get_tree().paused:
+				if kev.keycode == KEY_ESCAPE:
+					if is_submodal_open():
+						close_active_submodal()
+					else:
+						pause_requested.emit(false)
+					get_viewport().set_input_as_handled()
+					return
+				if kev.keycode == KEY_R and not is_submodal_open() and _pause_overlay != null and _pause_overlay.visible:
+					retry_requested.emit()
+					get_viewport().set_input_as_handled()
+					return
 
 
 func _process(delta: float) -> void:
@@ -635,15 +667,50 @@ func get_world_map_panel() -> WorldMapPanel:
 	return _world_map
 
 
+func get_active_layout_profile() -> int:
+	return int(safe_area.active_layout_profile) if safe_area != null else int(SafeAreaContainer.LayoutProfile.MOBILE_PORTRAIT)
+
+
+func is_point_over_interactive_button(screen_pos: Vector2) -> bool:
+	for b: Button in [_mute_btn, _pause_btn, _chrono_btn, _brace_btn]:
+		if b != null and b.is_visible_in_tree():
+			if b.get_global_rect().has_point(screen_pos):
+				return true
+	return false
+
+
+func refresh_display_mode_ui() -> void:
+	var is_fs: bool = SaveManager != null and SaveManager.display_mode == "fullscreen"
+	var label_txt: String = "FULLSCREEN" if is_fs else "WINDOWED"
+	for tile: Button in [_settings_display_tile, _pause_display_tile]:
+		if tile == null:
+			continue
+		UiStyles.apply_bevel_button(
+			tile,
+			UiStyles.COL_TEAL_BTN if is_fs else UiStyles.COL_INDIGO_BTN,
+			UiStyles.COL_TEAL_LIP if is_fs else UiStyles.COL_GOLD,
+			20, 10.0, 10.0
+		)
+		var ic: TextureRect = tile.get_node_or_null("TileCenter/TileVBox/IconWrap/TileIcon") as TextureRect
+		if ic != null:
+			ic.texture = ICON_GRID
+			ic.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		var lbl: Label = tile.get_node_or_null("TileCenter/TileVBox/TileLabel") as Label
+		if lbl != null:
+			lbl.text = label_txt
+			lbl.add_theme_color_override("font_color", UiStyles.COL_IVORY)
+		tile.accessibility_name = "Display Mode: %s" % label_txt
+
+
 func get_hud_buttons() -> Array[Button]:
 	var list: Array[Button] = []
 	for b: Button in [
 		_mute_btn, _pause_btn, _title_play_btn, _title_modes_btn,
-		_title_workshop_btn, _title_settings_btn, _go_retry_btn, _go_home_btn,
-		_pause_resume_btn, _pause_restart_btn, _pause_home_btn, _pause_workshop_btn,
-		_pause_sfx_tile, _pause_music_tile, _pause_haptics_tile,
+		_title_workshop_btn, _title_quit_btn, _title_settings_btn, _go_retry_btn, _go_home_btn,
+		_pause_resume_btn, _pause_restart_btn, _pause_home_btn, _pause_workshop_btn, _pause_quit_btn,
+		_pause_sfx_tile, _pause_music_tile, _pause_haptics_tile, _pause_display_tile,
 		_workshop_back_btn, _ws_tab_palettes_btn, _ws_tab_powerups_btn,
-		_settings_back_btn, _settings_sfx_tile, _settings_music_tile, _settings_haptics_tile,
+		_settings_back_btn, _settings_sfx_tile, _settings_music_tile, _settings_haptics_tile, _settings_display_tile,
 		_vic_next_btn, _vic_replay_btn, _vic_map_btn, _chrono_btn, _brace_btn,
 	]:
 		if b != null:
@@ -1002,7 +1069,9 @@ func _build_ui_tree() -> void:
 	# 1. Primary safe-area padded container (Gameplay HUD, Callouts, Title, live-preview Workshop — un-scrimmed!)
 	safe_area = SafeAreaContainer.new()
 	safe_area.name = "SafeAreaContainer"
+	safe_area.desktop_max_content_width = 1140.0
 	safe_area.insets_applied.connect(_on_primary_safe_insets_applied)
+	safe_area.layout_profile_changed.connect(_on_layout_profile_changed)
 	add_child(safe_area)
 
 	var root_frame: Control = Control.new()
@@ -1040,6 +1109,7 @@ func _build_ui_tree() -> void:
 	# 4. Modal safe-area container ABOVE scrim
 	_modal_safe_area = SafeAreaContainer.new()
 	_modal_safe_area.name = "ModalSafeAreaContainer"
+	_modal_safe_area.desktop_max_content_width = 860.0
 	add_child(_modal_safe_area)
 
 	var modal_frame: Control = Control.new()
@@ -1062,6 +1132,37 @@ func _build_ui_tree() -> void:
 func _on_primary_safe_insets_applied(override_safe: Rect2i, override_win: Vector2i) -> void:
 	if _modal_safe_area != null:
 		_modal_safe_area.apply_safe_insets(override_safe, override_win)
+
+
+func _on_layout_profile_changed(profile_int: int) -> void:
+	_apply_layout_profile(profile_int as SafeAreaContainer.LayoutProfile)
+
+
+func _apply_layout_profile(profile: SafeAreaContainer.LayoutProfile) -> void:
+	var is_wide: bool = (profile == SafeAreaContainer.LayoutProfile.DESKTOP_WIDE)
+	var is_desktop: bool = is_desktop_platform()
+	if _title_cta_col != null:
+		_title_cta_col.custom_minimum_size = Vector2(680.0 if (is_wide and is_desktop) else 540.0, 0.0)
+	if _title_quit_btn != null and is_desktop and _title_sub_row != null and _title_cta_col != null:
+		var target_parent: Node = _title_sub_row if is_wide else _title_cta_col
+		if _title_quit_btn.get_parent() != target_parent:
+			_title_quit_btn.get_parent().remove_child(_title_quit_btn)
+			target_parent.add_child(_title_quit_btn)
+		_title_quit_btn.custom_minimum_size = Vector2(148.0 if is_wide else 200.0, 80.0)
+		_title_quit_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if is_wide else Control.SIZE_EXPAND_FILL
+	if _workshop_card != null:
+		if is_wide:
+			_workshop_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			_workshop_card.custom_minimum_size = Vector2(780.0, 0.0)
+		else:
+			_workshop_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_workshop_card.custom_minimum_size = Vector2.ZERO
+	if _tap_hint_label != null:
+		_tap_hint_label.text = "CLICK OR SPACE TO DROP" if is_desktop else "TAP TO DROP"
+	if _chrono_keycap != null:
+		_chrono_keycap.visible = is_desktop
+	if _brace_keycap != null:
+		_brace_keycap.visible = is_desktop
 
 
 func _build_splash_overlay() -> void:
@@ -1219,33 +1320,40 @@ func _build_title_overlay(parent: Control) -> void:
 	cta_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_overlay.add_child(cta_center)
 
-	var cta_col: VBoxContainer = VBoxContainer.new()
-	cta_col.custom_minimum_size = Vector2(540.0, 0.0)
-	cta_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cta_col.add_theme_constant_override("separation", 16)
-	cta_center.add_child(cta_col)
+	_title_cta_col = VBoxContainer.new()
+	_title_cta_col.custom_minimum_size = Vector2(540.0, 0.0)
+	_title_cta_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_cta_col.add_theme_constant_override("separation", 16)
+	cta_center.add_child(_title_cta_col)
 
 	_title_play_btn = _make_beveled_action_button("PLAY", ICON_PLAY, UiStyles.COL_CORAL_BTN, UiStyles.COL_CORAL_LIP, 92.0, 36, UiStyles.COL_IVORY, &"extrabold", 34.0)
 	_title_play_btn.accessibility_name = "Play Tower to Galaxy"
 	_title_play_btn.pressed.connect(_on_title_play_pressed)
-	cta_col.add_child(_title_play_btn)
+	_title_cta_col.add_child(_title_play_btn)
 
-	var sub_row: HBoxContainer = HBoxContainer.new()
-	sub_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sub_row.add_theme_constant_override("separation", 16)
-	cta_col.add_child(sub_row)
+	_title_sub_row = HBoxContainer.new()
+	_title_sub_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_sub_row.add_theme_constant_override("separation", 16)
+	_title_cta_col.add_child(_title_sub_row)
 
 	_title_modes_btn = _make_beveled_action_button("MODES", ICON_GRID, UiStyles.COL_TEAL_BTN, UiStyles.COL_TEAL_LIP, 80.0, 28, UiStyles.COL_IVORY, &"extrabold", 28.0)
 	_title_modes_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_modes_btn.accessibility_name = "Open Game Modes and Campaign"
 	_title_modes_btn.pressed.connect(_on_title_modes_pressed)
-	sub_row.add_child(_title_modes_btn)
+	_title_sub_row.add_child(_title_modes_btn)
 
 	_title_workshop_btn = _make_beveled_action_button("WORKSHOP", ICON_PALETTE, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, 80.0, 28, UiStyles.COL_IVORY, &"extrabold", 28.0)
 	_title_workshop_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_workshop_btn.accessibility_name = "Open Workshop Palettes and Power-Ups"
 	_title_workshop_btn.pressed.connect(_on_title_workshop_pressed)
-	sub_row.add_child(_title_workshop_btn)
+	_title_sub_row.add_child(_title_workshop_btn)
+
+	_title_quit_btn = _make_beveled_action_button("QUIT", ICON_BACK, UiStyles.COL_INDIGO_BTN, UiStyles.COL_INDIGO_LIP, 80.0, 26, UiStyles.COL_IVORY, &"extrabold", 26.0)
+	_title_quit_btn.custom_minimum_size = Vector2(148.0, 80.0)
+	_title_quit_btn.accessibility_name = "Quit to Desktop"
+	_title_quit_btn.visible = is_desktop_platform()
+	_title_quit_btn.pressed.connect(_on_quit_pressed)
+	_title_sub_row.add_child(_title_quit_btn)
 
 	var ver_str: String = str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 	var sig_margin: MarginContainer = MarginContainer.new()
@@ -1418,11 +1526,13 @@ func _build_gameplay_hud(parent: Control) -> void:
 	_top_bar.add_child(right_row)
 
 	_mute_btn = _make_circular_icon_button(ICON_SOUND_ON, 78.0, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, "Toggle Audio", 32)
+	_mute_btn.focus_mode = Control.FOCUS_NONE
 	_mute_btn.button_down.connect(_on_hud_button_down)
 	_mute_btn.pressed.connect(_on_mute_pressed)
 	right_row.add_child(_mute_btn)
 
 	_pause_btn = _make_circular_icon_button(ICON_PAUSE, 78.0, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, "Pause Game", 32)
+	_pause_btn.focus_mode = Control.FOCUS_NONE
 	_pause_btn.button_down.connect(_on_hud_button_down)
 	_pause_btn.pressed.connect(_on_pause_pressed)
 	right_row.add_child(_pause_btn)
@@ -1504,7 +1614,14 @@ func _build_gameplay_hud(parent: Control) -> void:
 	_tap_hint_pill.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 	hint_center.add_child(_tap_hint_pill)
 
-	_tap_hint_label = _make_label("TAP TO DROP", 24, UiStyles.COL_IVORY, HORIZONTAL_ALIGNMENT_CENTER, &"extrabold", false)
+	_tap_hint_label = _make_label(
+		"CLICK OR SPACE TO DROP" if is_desktop_platform() else "TAP TO DROP",
+		24,
+		UiStyles.COL_IVORY,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		&"extrabold",
+		false
+	)
 	_tap_hint_pill.add_child(_tap_hint_label)
 
 	# Outer Lower-Left (Hourglass) & Outer Lower-Right (Shield) 88x88 Floating Circular Power-Up Buttons!
@@ -1518,18 +1635,21 @@ func _build_gameplay_hud(parent: Control) -> void:
 	_powerup_bottom_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pu_margin.add_child(_powerup_bottom_row)
 
-	# Lower-Left: 88x88 Circular Hourglass (Chrono Calm) + Smooth Radial Arc Countdown Ring
+	# Lower-Left: 88x88 Circular Hourglass (Chrono Calm) + Smooth Radial Arc Countdown Ring + Desktop [Q] Keycap
 	var chrono_res: Dictionary = _make_floating_powerup_circle(
 		ICON_HOURGLASS,
 		UiStyles.COL_TEAL_BTN,
 		UiStyles.COL_TEAL_LIP,
 		"Activate Slow-Mo",
-		true
+		true,
+		"Q"
 	)
 	_chrono_wrap = chrono_res["wrap"] as Control
 	_chrono_btn = chrono_res["btn"] as Button
+	_chrono_btn.focus_mode = Control.FOCUS_NONE
 	_chrono_arc = chrono_res["arc"] as ChronoArcRing
 	_chrono_badge_lbl = chrono_res["badge"] as Label
+	_chrono_keycap = chrono_res["keycap"] as PanelContainer
 	_chrono_btn.button_down.connect(_on_hud_button_down)
 	_chrono_btn.pressed.connect(_on_chrono_btn_pressed)
 	_chrono_wrap.visible = false
@@ -1540,17 +1660,20 @@ func _build_gameplay_hud(parent: Control) -> void:
 	pu_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_powerup_bottom_row.add_child(pu_spacer)
 
-	# Lower-Right: 88x88 Circular Shield (Golden Brace — deep navy icon on gold for 10.18:1 WCAG contrast!)
+	# Lower-Right: 88x88 Circular Shield (Golden Brace — deep navy icon on gold for 10.18:1 WCAG contrast!) + Desktop [E] Keycap
 	var brace_res: Dictionary = _make_floating_powerup_circle(
 		ICON_SHIELD,
 		UiStyles.COL_GOLD_BTN,
 		UiStyles.COL_GOLD_LIP,
 		"Activate Golden Brace",
-		false
+		false,
+		"E"
 	)
 	_brace_wrap = brace_res["wrap"] as Control
 	_brace_btn = brace_res["btn"] as Button
+	_brace_btn.focus_mode = Control.FOCUS_NONE
 	_brace_badge_lbl = brace_res["badge"] as Label
+	_brace_keycap = brace_res["keycap"] as PanelContainer
 	_brace_btn.button_down.connect(_on_hud_button_down)
 	_brace_btn.pressed.connect(_on_brace_btn_pressed)
 	_brace_wrap.visible = false
@@ -1562,7 +1685,8 @@ func _make_floating_powerup_circle(
 	bg: Color,
 	lip: Color,
 	a11y_name: String,
-	with_radial_arc: bool
+	with_radial_arc: bool,
+	keycap_text: String = ""
 ) -> Dictionary:
 	var wrap: Control = Control.new()
 	wrap.custom_minimum_size = Vector2(102.0, 102.0)
@@ -1593,7 +1717,24 @@ func _make_floating_powerup_circle(
 	badge.add_child(badge_lbl)
 	wrap.add_child(badge)
 
-	return {"wrap": wrap, "btn": btn, "arc": arc, "badge": badge_lbl}
+	# Desktop Keycap Badge ([Q] / [E], >= 22px font floor, hidden on mobile!)
+	var keycap: PanelContainer = null
+	if keycap_text != "":
+		keycap = PanelContainer.new()
+		keycap.custom_minimum_size = Vector2(38.0, 34.0)
+		keycap.position = Vector2(0.0, 66.0)
+		keycap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		keycap.visible = is_desktop_platform()
+		keycap.add_theme_stylebox_override(
+			"panel",
+			UiStyles.make_panel(Color(0.07, 0.09, 0.22, 0.94), UiStyles.COL_GOLD, 10, 6.0, 2.0, 2, false)
+		)
+		var kc_lbl: Label = _make_label(keycap_text, 22, UiStyles.COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER, &"extrabold", false)
+		kc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		keycap.add_child(kc_lbl)
+		wrap.add_child(keycap)
+
+	return {"wrap": wrap, "btn": btn, "arc": arc, "badge": badge_lbl, "keycap": keycap}
 
 
 func _build_workshop_overlay(parent: Control) -> void:
@@ -1808,8 +1949,28 @@ func _build_settings_overlay(parent: Control) -> void:
 	tiles_row.add_child(_settings_music_tile)
 
 	_settings_haptics_tile = _make_toggle_tile("HAPTICS", ICON_VIBRATE, "Toggle Haptic Vibration")
+	_settings_haptics_tile.visible = not is_desktop_platform()
 	_settings_haptics_tile.pressed.connect(_on_haptics_toggled)
 	tiles_row.add_child(_settings_haptics_tile)
+
+	_settings_display_tile = _make_toggle_tile("WINDOWED", ICON_GRID, "Toggle Display Mode")
+	_settings_display_tile.visible = is_desktop_platform()
+	_settings_display_tile.pressed.connect(_on_display_mode_toggled)
+	tiles_row.add_child(_settings_display_tile)
+
+	# Compact Desktop Controls Reference (visible on Windows/Desktop only, >= 22px font floor!)
+	_settings_controls_panel = _make_styled_panel(UiStyles.COL_NAVY_TILE, Color(1.0, 0.94, 0.82, 0.28), 16, 16.0, 12.0, 1, false)
+	_settings_controls_panel.visible = is_desktop_platform()
+	vb.add_child(_settings_controls_panel)
+	var ctrl_lbl: Label = _make_label(
+		"SPACE / CLICK Drop  •  Q / E Powers\nR Retry  •  ESC Pause  •  F11 Fullscreen",
+		22,
+		UiStyles.COL_IVORY,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		&"semibold",
+		false
+	)
+	_settings_controls_panel.add_child(ctrl_lbl)
 
 	# Pure Jinsu J Studio Credit Panel (zero third-party noise!)
 	var credits_panel: PanelContainer = _make_styled_panel(UiStyles.COL_NAVY_TILE, Color(UiStyles.COL_GOLD.r, UiStyles.COL_GOLD.g, UiStyles.COL_GOLD.b, 0.56), 18, 20.0, 18.0, 2, false)
@@ -1873,8 +2034,14 @@ func _build_pause_overlay(parent: Control) -> void:
 	tiles_row.add_child(_pause_music_tile)
 
 	_pause_haptics_tile = _make_toggle_tile("HAPTICS", ICON_VIBRATE, "Toggle Haptics")
+	_pause_haptics_tile.visible = not is_desktop_platform()
 	_pause_haptics_tile.pressed.connect(_on_haptics_toggled)
 	tiles_row.add_child(_pause_haptics_tile)
+
+	_pause_display_tile = _make_toggle_tile("WINDOWED", ICON_GRID, "Toggle Display Mode")
+	_pause_display_tile.visible = is_desktop_platform()
+	_pause_display_tile.pressed.connect(_on_display_mode_toggled)
+	tiles_row.add_child(_pause_display_tile)
 
 	_pause_resume_btn = _make_beveled_action_button("RESUME", ICON_PLAY, UiStyles.COL_CORAL_BTN, UiStyles.COL_CORAL_LIP, 86.0, 32, UiStyles.COL_IVORY, &"extrabold", 30.0)
 	_pause_resume_btn.pressed.connect(_on_resume_pressed)
@@ -1897,6 +2064,12 @@ func _build_pause_overlay(parent: Control) -> void:
 	_pause_home_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pause_home_btn.pressed.connect(_on_home_pressed)
 	lower_row.add_child(_pause_home_btn)
+
+	_pause_quit_btn = _make_beveled_action_button("QUIT TO DESKTOP", ICON_BACK, UiStyles.COL_INDIGO_BTN, UiStyles.COL_INDIGO_LIP, 78.0, 26, UiStyles.COL_IVORY, &"extrabold", 26.0)
+	_pause_quit_btn.accessibility_name = "Quit to Desktop"
+	_pause_quit_btn.visible = is_desktop_platform()
+	_pause_quit_btn.pressed.connect(_on_quit_pressed)
+	vb.add_child(_pause_quit_btn)
 
 
 func _build_gameover_overlay(parent: Control) -> void:
@@ -2375,6 +2548,7 @@ func _refresh_audio_buttons() -> void:
 
 	if _pause_home_btn != null:
 		_set_action_button_content(_pause_home_btn, "MAP" if _in_campaign_mode else "MODES", ICON_CROWN if _in_campaign_mode else ICON_GRID)
+	refresh_display_mode_ui()
 
 
 func _on_score_updated(p_score: int, p_best: int, p_floor: int, p_streak: int) -> void:
@@ -2828,6 +3002,20 @@ func _on_haptics_toggled() -> void:
 	if AudioManager != null:
 		AudioManager.play_ui_tap()
 	_refresh_audio_buttons()
+
+
+func _on_display_mode_toggled() -> void:
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	display_mode_toggle_requested.emit()
+
+
+func _on_quit_pressed() -> void:
+	if _ui_transition_lock > 0.0:
+		return
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	quit_requested.emit()
 
 
 func _on_palette_selected(palette_id: StringName) -> void:

@@ -132,12 +132,15 @@ func add_trauma(amount: float) -> void:
 
 
 func _apply_camera_transform() -> void:
+	var wide_t: float = _get_wide_aspect_factor()
+	var effective_dist: float = _current_distance + lerpf(0.0, 1.85, wide_t)
+	var effective_focus: Vector3 = _current_focus + Vector3(0.0, lerpf(0.0, 0.24, wide_t), 0.0)
 	var yaw_rad: float = deg_to_rad(_current_yaw_deg)
 	var pitch_rad: float = deg_to_rad(_current_pitch_deg)
-	var horiz: float = cos(pitch_rad) * _current_distance
+	var horiz: float = cos(pitch_rad) * effective_dist
 	var offset: Vector3 = Vector3(
 		sin(yaw_rad) * horiz,
-		sin(pitch_rad) * _current_distance,
+		sin(pitch_rad) * effective_dist,
 		cos(yaw_rad) * horiz
 	)
 	var shake_mag: float = _trauma * _trauma * 0.24
@@ -146,7 +149,18 @@ func _apply_camera_transform() -> void:
 		cos(_shake_time * 1.7) * shake_mag * 0.7,
 		0.0
 	)
-	var cam_pos: Vector3 = _current_focus + offset + shake_offset
-	if cam_pos.is_equal_approx(_current_focus):
+	var cam_pos: Vector3 = effective_focus + offset + shake_offset
+	if cam_pos.is_equal_approx(effective_focus):
 		return
-	look_at_from_position(cam_pos, _current_focus, Vector3.UP)
+	look_at_from_position(cam_pos, effective_focus, Vector3.UP)
+
+
+func _get_wide_aspect_factor() -> float:
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return 0.0
+	var sz: Vector2 = vp.get_visible_rect().size
+	if sz.x <= 1.0 or sz.y <= 1.0:
+		return 0.0
+	var aspect: float = sz.x / sz.y
+	return clampf((aspect - 1.15) / 0.65, 0.0, 1.0)

@@ -1,11 +1,17 @@
 extends Node
 ## Persistent save manager & single authoritative owner of progression, shards, independent per-world
-## Campaign unlocks, 4 Instant Arcade Mode high scores, and Workshop power-ups (Schema v5).
-## Uses user:// on Android and res://.local_save/ on Windows desktop testing so C: stays clean.
+## Campaign unlocks, 4 Instant Arcade Mode high scores, Workshop power-ups, and desktop display mode (Schema v6).
+## Save directory routing:
+##   - Android/iOS: user://
+##   - Editor / local dev testing: res://.local_save/ (keeps C: clean)
+##   - Exported Desktop w/ portable.txt next to exe + verified write access: <exe_dir>/save/
+##   - Exported Desktop fallback (Installer & MS Store MSIX): user://
 
-const SAVE_SCHEMA_VERSION: int = 5
+const SAVE_SCHEMA_VERSION: int = 6
 const SAVE_FILENAME: String = "tower_to_galaxy_save.json"
 const DESKTOP_SAVE_DIR: String = "res://.local_save"
+const PORTABLE_MARKER_FILENAME: String = "portable.txt"
+const PORTABLE_SAVE_SUBDIR: String = "save"
 
 const COST_CHRONO_CALM: int = 12
 const COST_GOLDEN_BRACE: int = 18
@@ -24,6 +30,10 @@ var unlocked_palettes: Array[StringName] = [&"terracotta"]
 var sfx_muted: bool = false
 var music_muted: bool = false
 var haptics_enabled: bool = true
+var display_mode: String = "windowed" # "windowed" | "fullscreen"
+
+var _resolved_save_dir: String = ""
+var _save_storage_mode: StringName = &""
 
 # Phase 7.5 Independent Per-World Campaign Unlocks & Last Played Mode
 var world_unlocked_max: Array[int] = [1, 5, 9, 13]
@@ -46,17 +56,72 @@ func _notification(what: int) -> void:
 		save_progress()
 
 
+func resolve_save_directory_for_context(
+	os_name: String,
+	is_editor: bool,
+	exe_path: String
+) -> Dictionary:
+	if os_name == "Android" or os_name == "iOS":
+		return {"dir": "user://", "mode": &"mobile_user"}
+	if is_editor:
+		return {"dir": DESKTOP_SAVE_DIR, "mode": &"editor_local"}
+	if exe_path != "":
+		var exe_dir: String = exe_path.get_base_dir()
+		var marker_path: String = exe_dir.path_join(PORTABLE_MARKER_FILENAME)
+		if FileAccess.file_exists(marker_path):
+			var portable_dir: String = exe_dir.path_join(PORTABLE_SAVE_SUBDIR)
+			if _verify_directory_writable(portable_dir):
+				return {"dir": portable_dir, "mode": &"portable"}
+			push_warning("SaveManager: portable.txt detected at %s but %s is not writable; falling back to user://" % [marker_path, portable_dir])
+	return {"dir": "user://", "mode": &"desktop_user"}
+
+
+func _verify_directory_writable(abs_dir: String) -> bool:
+	if abs_dir.is_empty():
+		return false
+	if not DirAccess.dir_exists_absolute(abs_dir):
+		var mk_err: Error = DirAccess.make_dir_recursive_absolute(abs_dir)
+		if mk_err != OK:
+			return false
+	var probe_path: String = abs_dir.path_join(".write_probe.tmp")
+	var probe: FileAccess = FileAccess.open(probe_path, FileAccess.WRITE)
+	if probe == null:
+		return false
+	probe.store_string("ok")
+	probe.flush()
+	probe.close()
+	DirAccess.remove_absolute(probe_path)
+	return true
+
+
+func get_save_storage_mode() -> StringName:
+	if _save_storage_mode == &"":
+		get_save_directory()
+	return _save_storage_mode
+
+
+func is_portable_mode() -> bool:
+	return get_save_storage_mode() == &"portable"
+
+
 func get_save_directory() -> String:
-	if OS.get_name() == "Android":
-		return "user://"
-	return DESKTOP_SAVE_DIR
+	if _resolved_save_dir != "":
+		return _resolved_save_dir
+	var resolved: Dictionary = resolve_save_directory_for_context(
+		OS.get_name(),
+		OS.has_feature("editor"),
+		OS.get_executable_path()
+	)
+	_resolved_save_dir = str(resolved.get("dir", "user://"))
+	_save_storage_mode = resolved.get("mode", &"desktop_user") as StringName
+	return _resolved_save_dir
 
 
 func get_save_path() -> String:
 	var dir_path: String = get_save_directory()
-	if dir_path.ends_with("/"):
+	if dir_path.ends_with("/") or dir_path.ends_with("\\"):
 		return dir_path + SAVE_FILENAME
-	return dir_path + "/" + SAVE_FILENAME
+	return dir_path.path_join(SAVE_FILENAME)
 
 
 func load_progress() -> void:
@@ -90,6 +155,8 @@ func load_progress() -> void:
 	sfx_muted = bool(data.get("sfx_muted", false))
 	music_muted = bool(data.get("music_muted", false))
 	haptics_enabled = bool(data.get("haptics_enabled", true))
+	var raw_display_mode: String = str(data.get("display_mode", "windowed")).to_lower()
+	display_mode = "fullscreen" if raw_display_mode == "fullscreen" else "windowed"
 	chrono_calm_charges = clampi(int(data.get("chrono_calm_charges", 0)), 0, MAX_POWERUP_CHARGES)
 	golden_brace_charges = clampi(int(data.get("golden_brace_charges", 0)), 0, MAX_POWERUP_CHARGES)
 	last_played_mode = str(data.get("last_played_mode", "campaign"))
@@ -160,8 +227,13 @@ func load_progress() -> void:
 
 
 func save_progress() -> bool:
-	if OS.get_name() != "Android":
+	var storage_mode: StringName = get_save_storage_mode()
+	if storage_mode == &"editor_local":
 		_ensure_desktop_save_dir()
+	elif storage_mode == &"portable":
+		var portable_dir: String = get_save_directory()
+		if not DirAccess.dir_exists_absolute(portable_dir):
+			DirAccess.make_dir_recursive_absolute(portable_dir)
 	var payload: Dictionary = {
 		"version": SAVE_SCHEMA_VERSION,
 		"best_score": best_score,
@@ -176,6 +248,7 @@ func save_progress() -> bool:
 		"sfx_muted": sfx_muted,
 		"music_muted": music_muted,
 		"haptics_enabled": haptics_enabled,
+		"display_mode": display_mode,
 		"world_unlocked_max": world_unlocked_max,
 		"highest_unlocked_level": highest_unlocked_level,
 		"level_stars": level_stars,
@@ -215,6 +288,11 @@ func add_shards(amount: int) -> int:
 
 func set_haptics_enabled(enabled: bool) -> void:
 	haptics_enabled = enabled
+	save_progress()
+
+
+func set_display_mode(mode: String) -> void:
+	display_mode = "fullscreen" if mode.to_lower() == "fullscreen" else "windowed"
 	save_progress()
 
 
