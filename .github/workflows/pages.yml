@@ -27,12 +27,15 @@ jobs:
       - name: Assemble _site artifact (single media source of truth)
         run: |
           rm -rf _site
-          mkdir -p _site/media _site/assets
+          mkdir -p _site/media _site/assets/fonts
           cp -r website/. _site/
           rm -f _site/.gdignore
           cp -r media/. _site/media/
           rm -f _site/media/.gdignore
           cp assets/icons/launcher_legacy.png _site/assets/launcher_legacy.png
+          cp assets/fonts/Outfit-SemiBold.ttf _site/assets/fonts/Outfit-SemiBold.ttf
+          cp assets/fonts/Outfit-Bold.ttf _site/assets/fonts/Outfit-Bold.ttf
+          cp assets/fonts/Outfit-ExtraBold.ttf _site/assets/fonts/Outfit-ExtraBold.ttf
           touch _site/.nojekyll
 
       - name: Configure GitHub Pages

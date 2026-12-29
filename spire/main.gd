@@ -54,6 +54,14 @@ const CHRONO_CALM_DURATION: float = 4.0
 const BLITZ_START_SECONDS: float = 60.0
 const BLITZ_PERFECT_BONUS_SEC: float = 3.0
 const BLITZ_MISS_PENALTY_SEC: float = 5.0
+const CONTINUE_FLOOR_MIN: int = 15
+const CONTINUE_MAX_PER_RUN: int = 2
+const CONTINUE_GRACE_SECONDS: float = 0.80
+const CONTINUE_COST_TIER1: int = 15 # Floors 15-24 (2x = 30 on Continue #2)
+const CONTINUE_COST_TIER2: int = 25 # Floors 25-39 (2x = 50 on Continue #2)
+const CONTINUE_COST_TIER3: int = 40 # Floors 40+   (2x = 80 on Continue #2)
+const SHADOW_ACTIVE_FLOORS: int = 5
+const VISIBLE_BELOW_SUMMIT_FLOORS: int = 12
 
 @onready var world_environment: WorldEnvironment = %WorldEnvironment
 @onready var sun_light: DirectionalLight3D = %SunLight
@@ -86,6 +94,8 @@ var _hud: SolarisHud
 var _overdrive_guide: OverdriveGuideVfx
 var _wind_streaks: WindStreaksVfx
 var _summit_aura: SummitAuraVfx
+var _best_line: BestLineVfx
+var _drop_shadow: DropShadowVfx
 
 var _stacked_blocks: Array[TowerBlock] = []
 var _decorative_blocks: Array[TowerBlock] = []
@@ -120,10 +130,17 @@ var _manual_wind_override: bool = false
 var _active_drop_wind_accel: float = 0.0
 var _last_wind_master_triggered: bool = false
 
-# Power-Up per-run limits & active timers
+# Power-Up per-run limits, Continue state & v1.0 gameplay polish state
 var _chrono_used_this_run: bool = false
 var _brace_used_this_run: bool = false
 var _chrono_remaining: float = 0.0
+var continues_used_this_run: int = 0
+var _continue_grace_timer: float = 0.0
+var _stabilizer_tolerance_bonus: float = 0.0
+var _stabilizer_triggers_this_run: int = 0
+var _floor6_mist_triggered: bool = false
+var _floor_bonus_paid_shards: int = 0
+var _last_clutch_triggered: bool = false
 
 
 func _ready() -> void:
@@ -131,7 +148,94 @@ func _ready() -> void:
 	_configure_desktop_window()
 	_configure_lighting_defaults()
 	_build_world_systems()
+	apply_graphics_and_fps_settings()
 	enter_splash()
+
+
+func apply_graphics_and_fps_settings() -> void:
+	apply_graphics_for_context(OS.get_name(), get_viewport())
+
+
+func apply_graphics_for_context(os_name: String, vp: Viewport) -> Dictionary:
+	## Enforces mobile GLES3 safety (MSAA strictly DISABLED on Android & whenever scaling_3d_scale < 1.0)
+	## and applies saved mobile performance tier or desktop V-Sync + quality preset.
+	var is_mobile: bool = (os_name == "Android" or os_name == "iOS")
+	var target_scale: float = 1.0
+	var target_msaa: Viewport.MSAA = Viewport.MSAA_DISABLED
+	var target_fps: int = 0
+
+	var is_low_tier: bool = false
+	var shadow_dist: float = 38.0
+
+	if is_mobile:
+		var tier: String = SaveManager.mobile_perf_tier if SaveManager != null else "balanced"
+		match tier:
+			"battery":
+				target_fps = 30
+				target_scale = 0.78
+				is_low_tier = true
+				shadow_dist = 28.0
+			"high":
+				target_fps = 120
+				target_scale = 1.0
+				shadow_dist = 36.0
+			_:
+				target_fps = 60
+				target_scale = 0.90
+				shadow_dist = 34.0
+		target_msaa = Viewport.MSAA_DISABLED
+	else:
+		var vsync_on: bool = SaveManager.desktop_vsync if SaveManager != null else true
+		if DisplayServer.get_name() != "headless":
+			DisplayServer.window_set_vsync_mode(
+				DisplayServer.VSYNC_ENABLED if vsync_on else DisplayServer.VSYNC_DISABLED
+			)
+		target_fps = 0
+		var qual: String = SaveManager.desktop_quality if SaveManager != null else "high"
+		match qual:
+			"low":
+				target_scale = 0.85
+				target_msaa = Viewport.MSAA_DISABLED
+				is_low_tier = true
+				shadow_dist = 28.0
+			"medium":
+				target_scale = 1.0
+				target_msaa = Viewport.MSAA_DISABLED
+				shadow_dist = 34.0
+			_:
+				target_scale = 1.0
+				target_msaa = Viewport.MSAA_2X
+				shadow_dist = 38.0
+
+	# Hard GLES3 safety invariant: NEVER allow MSAA when scaling_3d_scale < 1.0 or on mobile!
+	if target_scale < 0.999 or is_mobile:
+		target_msaa = Viewport.MSAA_DISABLED
+
+	if vp != null:
+		vp.scaling_3d_scale = target_scale
+		vp.msaa_3d = target_msaa
+	if sun_light != null:
+		sun_light.directional_shadow_max_distance = shadow_dist
+		sun_light.directional_shadow_mode = (
+			DirectionalLight3D.SHADOW_ORTHOGONAL if is_low_tier else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		)
+	var shadow_atlas_sz: int = 1024 if is_low_tier else 2048
+	RenderingServer.directional_shadow_atlas_set_size(shadow_atlas_sz, true)
+	if _sky_mood != null:
+		_sky_mood.enable_post_glow = not is_low_tier
+		_sky_mood.enable_depth_fog = not is_low_tier
+		_sky_mood.apply_mood_value(_sky_mood.get_current_mood())
+	if DisplayServer.get_name() != "headless":
+		Engine.max_fps = target_fps
+	return {
+		"scale": target_scale,
+		"msaa": int(target_msaa),
+		"max_fps": target_fps,
+		"shadow_dist": shadow_dist,
+		"shadow_atlas": shadow_atlas_sz,
+		"glow_enabled": not is_low_tier,
+		"fog_enabled": not is_low_tier,
+	}
 
 
 func _configure_desktop_window() -> void:
@@ -204,8 +308,13 @@ func _notification(what: int) -> void:
 		_was_app_paused = true
 		if SaveManager != null:
 			SaveManager.save_progress()
+		if what == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.get_name() != "Android" and OS.get_name() != "iOS" and DisplayServer.get_name() != "headless":
+			Engine.max_fps = 24
 		if app_flow == AppFlow.PLAYING:
 			set_paused(true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		if OS.get_name() != "Android" and OS.get_name() != "iOS" and DisplayServer.get_name() != "headless":
+			apply_graphics_and_fps_settings()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		if _was_app_paused:
 			_was_app_paused = false
@@ -220,6 +329,9 @@ func handle_back_navigation() -> StringName:
 	if _hud != null and _hud.is_splash_active():
 		_hud.skip_splash()
 		return &"splash_to_title"
+	if _hud != null and _hud.is_photo_mode_hidden():
+		_hud.toggle_photo_mode()
+		return &"photo_mode_exit"
 	if _hud != null and _hud.is_submodal_open():
 		_hud.close_active_submodal()
 		return &"close_submodal"
@@ -281,6 +393,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				KEY_E:
 					if app_flow == AppFlow.PLAYING and (_hud == null or not _hud.is_modal_open()):
 						activate_golden_brace()
+						get_viewport().set_input_as_handled()
+					return
+				KEY_C:
+					if app_flow == AppFlow.GAMEOVER and _retry_lock_timer <= 0.0:
+						var offer: Dictionary = get_continue_offer_state()
+						if bool(offer["eligible"]) and bool(offer["can_afford"]):
+							activate_continue()
+							get_viewport().set_input_as_handled()
+					return
+				KEY_H:
+					if (app_flow == AppFlow.GAMEOVER or app_flow == AppFlow.VICTORY) and _hud != null:
+						_hud.toggle_photo_mode()
 						get_viewport().set_input_as_handled()
 					return
 				KEY_1:
@@ -601,6 +725,13 @@ func start_new_run(smooth_from_title: bool = false) -> void:
 	_chrono_used_this_run = false
 	_brace_used_this_run = false
 	_chrono_remaining = 0.0
+	continues_used_this_run = 0
+	_continue_grace_timer = 0.0
+	_stabilizer_tolerance_bonus = 0.0
+	_stabilizer_triggers_this_run = 0
+	_floor6_mist_triggered = false
+	_floor_bonus_paid_shards = 0
+	_last_clutch_triggered = false
 
 	# Mode-specific Wind Gust & sky mood configuration
 	_manual_wind_override = false
@@ -652,6 +783,13 @@ func start_new_run(smooth_from_title: bool = false) -> void:
 
 	if _hud != null:
 		_hud.show_playing(is_campaign_mode, active_level_cfg, get_active_mode_id())
+
+	if _best_line != null:
+		if not is_campaign_mode and SaveManager != null:
+			var rec_fl: int = SaveManager.get_arcade_best_floors(get_active_mode_id())
+			_best_line.configure_best_floor(rec_fl, Vector2.ZERO)
+		else:
+			_best_line.hide_line()
 
 	_arm_next_block(true)
 	_emit_powerups_state()
@@ -790,15 +928,143 @@ func get_dynamic_margins(block_width: float) -> Dictionary:
 	var resonance_on: bool = streak >= 3
 	var perfect_win: float = (PERFECT_TOLERANCE_RESONANCE if resonance_on else PERFECT_TOLERANCE_BASE) * scale_ratio
 	var assist_lim: float = RESONANCE_ASSIST_LIMIT * scale_ratio
-	var max_save: float = clampf((_support_width * 0.5) - 0.12, 0.72, 1.14)
+	# 3x Perfect Stabilizer recovers landing margin softly toward standard pad width when narrowed
+	var recovered_support: float = minf(TowerBlock.STANDARD_WIDTH, _support_width + _stabilizer_tolerance_bonus) if _support_width < TowerBlock.STANDARD_WIDTH else _support_width
+	var max_save: float = clampf((recovered_support * 0.5) - 0.12, 0.72, 1.14)
 	var close_call: float = max_save * 0.60
+	var clutch_thresh: float = max_save * 0.78
 	return {
 		"support_width": _support_width,
 		"perfect_window": perfect_win,
 		"assist_limit": assist_lim,
 		"max_save": max_save,
 		"close_call": close_call,
+		"clutch_thresh": clutch_thresh,
 	}
+
+
+func is_drop_shadow_allowed() -> bool:
+	if active_mode == ArcadeMode.OBELISK:
+		return false
+	return SaveManager == null or SaveManager.drop_shadow_enabled
+
+
+func is_continue_mode_eligible() -> bool:
+	return active_mode == ArcadeMode.ENDLESS or active_mode == ArcadeMode.GALE
+
+
+func get_continue_cost(p_floor: int = -1, p_used: int = -1) -> int:
+	var fl: int = floor_count if p_floor < 0 else p_floor
+	var used: int = continues_used_this_run if p_used < 0 else p_used
+	if fl < CONTINUE_FLOOR_MIN:
+		return 0
+	var base_cost: int = CONTINUE_COST_TIER1
+	if fl >= 40:
+		base_cost = CONTINUE_COST_TIER3
+	elif fl >= 25:
+		base_cost = CONTINUE_COST_TIER2
+	return base_cost * (2 if used >= 1 else 1)
+
+
+func get_continue_offer_state() -> Dictionary:
+	var shards_now: int = SaveManager.sun_shards if SaveManager != null else 0
+	if not is_continue_mode_eligible():
+		return {"eligible": false, "can_afford": false, "cost": 0, "remaining": 0, "shards": shards_now, "reason": &"mode_excluded"}
+	if floor_count < CONTINUE_FLOOR_MIN:
+		return {"eligible": false, "can_afford": false, "cost": 0, "remaining": 0, "shards": shards_now, "reason": &"below_floor_gate"}
+	var rem: int = maxi(0, CONTINUE_MAX_PER_RUN - continues_used_this_run)
+	if rem <= 0:
+		return {"eligible": false, "can_afford": false, "cost": 0, "remaining": 0, "shards": shards_now, "reason": &"cap_reached"}
+	var cost: int = get_continue_cost(floor_count, continues_used_this_run)
+	return {
+		"eligible": true,
+		"can_afford": shards_now >= cost,
+		"cost": cost,
+		"remaining": rem,
+		"shards": shards_now,
+		"reason": &"ok" if shards_now >= cost else &"insufficient_shards",
+	}
+
+
+func activate_continue() -> bool:
+	## Safe Structural Recovery Sequence for Star Shard Continue (Endless Zenith & Gale Trial, Floor 15+, max 2/run).
+	notify_hud_button_interaction()
+	if app_flow != AppFlow.GAMEOVER:
+		return false
+	var offer: Dictionary = get_continue_offer_state()
+	if not bool(offer["eligible"]) or not bool(offer["can_afford"]):
+		return false
+	var cost: int = int(offer["cost"])
+	if SaveManager == null or not SaveManager.spend_shards(cost):
+		return false
+
+	# 1. Remove any failed/falling active block cleanly
+	if is_instance_valid(_active_block):
+		_disable_and_free_failed_block(_active_block)
+		_active_block = null
+
+	# 2. Prune failed, heavily tilted (> 14 deg), or razor-sliver top blocks so landing deck is genuinely playable!
+	var clean_stack: Array[TowerBlock] = []
+	for blk: TowerBlock in _stacked_blocks:
+		if is_instance_valid(blk) and not blk.is_failed and not blk.is_queued_for_deletion():
+			clean_stack.append(blk)
+	_stacked_blocks = clean_stack
+
+	var pruned: int = 0
+	while _stacked_blocks.size() > 1 and pruned < 2:
+		var top_b: TowerBlock = _stacked_blocks[_stacked_blocks.size() - 1]
+		var prev_b: TowerBlock = _stacked_blocks[_stacked_blocks.size() - 2]
+		var tilt_deg: float = top_b.get_tilt_degrees()
+		var off_xz: float = Vector2(top_b.global_position.x - prev_b.global_position.x, top_b.global_position.z - prev_b.global_position.z).length()
+		var too_sliver: bool = off_xz > (prev_b.block_width * 0.34)
+		if tilt_deg > 14.0 or too_sliver:
+			_stacked_blocks.pop_back()
+			_disable_and_free_failed_block(top_b)
+			pruned += 1
+		else:
+			break
+
+	# 3. Freeze & apply golden structural stability shield across top 3 surviving blocks (zero sway / instant re-topple!)
+	var shield_cnt: int = 0
+	var s_idx: int = _stacked_blocks.size() - 1
+	while s_idx >= 0 and shield_cnt < 3:
+		var sb: TowerBlock = _stacked_blocks[s_idx]
+		if is_instance_valid(sb):
+			sb.freeze_settled()
+			sb.play_brace_flash()
+			shield_cnt += 1
+		s_idx -= 1
+
+	# 4. Recompute authoritative summit, reset combo streak, increment continues_used, grant 0.8s calm grace!
+	_recompute_summit_from_stack()
+	streak = 0
+	overdrive_active = false
+	continues_used_this_run += 1
+	_continue_grace_timer = CONTINUE_GRACE_SECONDS
+	_hud_touch_guard_timer = 0.28
+	_input_lock_timer = 0.28
+
+	app_flow = AppFlow.PLAYING
+	state = RunState.AIMING
+	if AudioManager != null:
+		AudioManager.set_wind_loop_active(true)
+		AudioManager.play_brace_lock()
+	if _crane != null:
+		_crane.set_crane_visible(true)
+		_crane.set_slowmo_factor(0.45)
+	if main_camera != null:
+		main_camera.transition_to_play(_summit_y, false)
+	if _hud != null:
+		_hud.show_playing(is_campaign_mode, active_level_cfg, get_active_mode_id())
+
+	_arm_next_block(false)
+	_emit_powerups_state()
+	if Events != null:
+		var best: int = _get_current_mode_best_score()
+		Events.score_updated.emit(score, maxi(score, best), floor_count, streak)
+		Events.overdrive_changed.emit(false, 0)
+		Events.callout_requested.emit("CONTINUED! SHIELDED", Color("#FFE27A"), Vector3(_summit_center_xz.x, _summit_y + 1.15, _summit_center_xz.y))
+	return true
 
 
 func _physics_process(delta: float) -> void:
@@ -838,8 +1104,10 @@ func _physics_process(delta: float) -> void:
 			return
 
 	_update_chrono_calm(delta)
+	_update_continue_grace(delta)
 	_update_wind_gust(delta)
 	_update_overdrive_guide(delta)
+	_update_drop_shadow()
 
 	if state == RunState.DROPPING or state == RunState.SETTLING:
 		_process_active_block(delta)
@@ -894,16 +1162,57 @@ func _update_overdrive_guide(delta: float) -> void:
 	_overdrive_guide.update_guide(true, payload_pos, _summit_y, _current_wind_accel, rel_vel.x, delta)
 
 
+func _update_continue_grace(delta: float) -> void:
+	if _continue_grace_timer <= 0.0:
+		return
+	_continue_grace_timer = maxf(0.0, _continue_grace_timer - delta)
+	if _continue_grace_timer <= 0.0 and _chrono_remaining <= 0.0 and _crane != null:
+		_crane.set_slowmo_factor(1.0)
+
+
+func _update_drop_shadow() -> void:
+	if _drop_shadow == null or _crane == null:
+		return
+	var show_shadow: bool = (
+		is_drop_shadow_allowed()
+		and app_flow == AppFlow.PLAYING
+		and state == RunState.AIMING
+		and _crane.has_payload()
+		and (_hud == null or not _hud.is_modal_open())
+	)
+	if not show_shadow:
+		_drop_shadow.visible = false
+		return
+	var payload_pos: Vector3 = _crane.get_payload_world_position()
+	var next_w: float = TowerBlock.get_width_for_tier(_next_tier)
+	var perf_w: float = float(get_dynamic_margins(next_w).get("perfect_window", PERFECT_TOLERANCE_BASE))
+	_drop_shadow.update_shadow(
+		true,
+		payload_pos,
+		_summit_y,
+		_summit_center_xz,
+		next_w,
+		_support_width,
+		_current_wind_accel,
+		perf_w
+	)
+
+
 func _reset_vfx_overlays() -> void:
 	_chrono_remaining = 0.0
+	_continue_grace_timer = 0.0
 	if _crane != null:
 		_crane.set_slowmo_factor(1.0)
 	if _overdrive_guide != null:
 		_overdrive_guide.visible = false
+	if _drop_shadow != null:
+		_drop_shadow.visible = false
 	if _wind_streaks != null:
 		_wind_streaks.set_wind_state(0.0, 0.0)
 	if _summit_aura != null:
 		_summit_aura.reset_aura()
+	if _best_line != null and app_flow != AppFlow.PLAYING and app_flow != AppFlow.PAUSED:
+		_best_line.hide_line()
 
 
 func _emit_powerups_state() -> void:
@@ -1051,15 +1360,20 @@ func _evaluate_impact_quality(block: TowerBlock) -> void:
 	var assist_limit: float = float(margins["assist_limit"])
 	var max_save_offset: float = float(margins["max_save"])
 	var close_call_thresh: float = float(margins["close_call"])
+	var clutch_thresh: float = float(margins["clutch_thresh"])
 	var resonance_on: bool = streak >= 3
 	var expected_center_y: float = _summit_y + TowerBlock.HALF_HEIGHT
 	var is_anchor: bool = (block.tier == TowerBlock.BlockTier.ANCHOR)
+	_last_clutch_triggered = false
 
 	if is_anchor and xz_err <= max_save_offset:
 		_apply_anchor_wobble_damping()
 		_spawn_anchor_shockwave(Vector3(block.global_position.x, _summit_y + 0.05, block.global_position.z))
 		if AudioManager != null:
 			AudioManager.play_anchor_slam()
+		if main_camera != null:
+			main_camera.trigger_impact_dip(0.16)
+		_trigger_micro_hitstop()
 
 	if xz_err <= perfect_window and block.get_tilt_degrees() < 16.0:
 		_last_landing_quality = &"perfect"
@@ -1068,11 +1382,13 @@ func _evaluate_impact_quality(block: TowerBlock) -> void:
 		block.play_impact_squash(true, is_anchor)
 		var ring_pos: Vector3 = Vector3(_summit_center_xz.x, _summit_y + 0.04, _summit_center_xz.y)
 		_spawn_perfect_ring(ring_pos)
-		_spawn_impact_sparks(ring_pos, block.tier == TowerBlock.BlockTier.CROWN or block.tier == TowerBlock.BlockTier.PRISM)
+		if SaveManager == null or not SaveManager.reduced_motion:
+			_spawn_impact_sparks(ring_pos, block.tier == TowerBlock.BlockTier.CROWN or block.tier == TowerBlock.BlockTier.PRISM)
 		if is_anchor:
 			_spawn_dust_puff(ring_pos)
 		if main_camera != null:
 			main_camera.add_trauma(0.38 if is_anchor else 0.30)
+			main_camera.trigger_impact_dip(0.16 if is_anchor else 0.11)
 		_trigger_micro_hitstop()
 		_vibrate_if_enabled(28 if is_anchor else 24)
 	elif resonance_on and xz_err <= assist_limit and block.get_tilt_degrees() < 22.0:
@@ -1084,7 +1400,13 @@ func _evaluate_impact_quality(block: TowerBlock) -> void:
 			main_camera.add_trauma(0.24 if is_anchor else 0.16)
 		_vibrate_if_enabled(18 if is_anchor else 12)
 	elif xz_err <= max_save_offset:
-		_last_landing_quality = &"close_call" if xz_err >= close_call_thresh else &"good"
+		if xz_err >= clutch_thresh:
+			_last_landing_quality = &"clutch"
+			_last_clutch_triggered = true
+		elif xz_err >= close_call_thresh:
+			_last_landing_quality = &"close_call"
+		else:
+			_last_landing_quality = &"good"
 		block.play_impact_squash(false, is_anchor)
 		_spawn_dust_puff(Vector3(block.global_position.x, _summit_y + 0.04, block.global_position.z))
 		if main_camera != null:
@@ -1199,6 +1521,7 @@ func _recompute_summit_from_stack() -> void:
 		_summit_center_xz = Vector2(top_b.global_position.x, top_b.global_position.z)
 		_support_width = top_b.block_width
 	_update_fail_zone()
+	update_tower_culling(false)
 	if main_camera != null:
 		main_camera.set_target_summit(_summit_y, false)
 	if _sky_backdrop != null:
@@ -1256,6 +1579,23 @@ func _commit_settled_block() -> void:
 	else:
 		streak = 0
 
+	# 3x Perfect Stabilizer: dampens active tower sway & recovers landing tolerance gently toward standard pad!
+	var stabilized_now: bool = (is_perfect and streak > 0 and streak % 3 == 0)
+	if stabilized_now:
+		_stabilizer_triggers_this_run += 1
+		_stabilizer_tolerance_bonus = minf(_stabilizer_tolerance_bonus + 0.035, 0.08)
+		_apply_anchor_wobble_damping()
+		if AudioManager != null:
+			AudioManager.play_stabilizer_chime()
+	elif not is_perfect:
+		_stabilizer_tolerance_bonus = maxf(0.0, _stabilizer_tolerance_bonus - 0.02)
+
+	# CLUTCH! Extreme overhang survival visual + audio creak
+	if _last_landing_quality == &"clutch":
+		landed.play_clutch_amber_flash()
+		if AudioManager != null:
+			AudioManager.play_clutch_strain()
+
 	# Solar Blitz (60s): Every Perfect Fit adds +3.0s!
 	if active_mode == ArcadeMode.BLITZ and is_perfect:
 		blitz_time_left += BLITZ_PERFECT_BONUS_SEC
@@ -1312,8 +1652,28 @@ func _commit_settled_block() -> void:
 		_summit_aura.set_aura_state(aura_lvl, Vector3(_summit_center_xz.x, _summit_y, _summit_center_xz.y))
 
 	_try_freeze_older_blocks()
+	update_tower_culling(false)
 	_update_fail_zone()
 	_maybe_spawn_sun_shard()
+
+	# Floor 6 Cloud-Pierce soft mist puff milestone
+	if floor_count == 6 and not _floor6_mist_triggered:
+		_floor6_mist_triggered = true
+		var mist_count: int = 1 if (SaveManager != null and SaveManager.reduced_motion) else 4
+		for mi: int in range(mist_count):
+			var ang: float = (float(mi) / float(mist_count)) * TAU
+			var mpos: Vector3 = Vector3(_summit_center_xz.x + cos(ang) * 1.45, _summit_y - 0.15, _summit_center_xz.y + sin(ang) * 1.45)
+			_spawn_dust_puff(mpos)
+
+	# 3D Personal Best Altitude Line check (flashes gold + chimes once when surpassed!)
+	var passed_best_line: bool = false
+	if _best_line != null and _best_line.visible and not _best_line.passed and floor_count > _best_line.target_floor:
+		passed_best_line = true
+		_best_line.trigger_passed(SaveManager != null and SaveManager.reduced_motion)
+		if AudioManager != null:
+			AudioManager.play_best_line_pass()
+		if SaveManager == null or not SaveManager.reduced_motion:
+			_spawn_impact_sparks(Vector3(_summit_center_xz.x, _summit_y + 0.15, _summit_center_xz.y), true)
 
 	if _sky_mood != null:
 		if is_campaign_mode and not active_level_cfg.is_empty():
@@ -1344,12 +1704,16 @@ func _commit_settled_block() -> void:
 			Events.callout_requested.emit("OBELISK 2x! +%d" % awarded, Color("#C6A4FF"), callout_pos)
 		elif is_crown:
 			Events.callout_requested.emit("CROWN! +%d" % awarded, Color("#FFE27A"), callout_pos)
+		elif passed_best_line:
+			Events.callout_requested.emit("★ NEW HEIGHT RECORD!", Color("#FFE678"), callout_pos)
 		elif overdrive_active and is_perfect:
 			Events.callout_requested.emit("GALAXY OVERDRIVE x%d!" % streak, Color("#FFE678"), callout_pos)
 		elif is_perfect and streak >= 3:
 			Events.callout_requested.emit("STAR RESONANCE x%d" % streak, Color("#FFE27A"), callout_pos)
 		elif is_perfect:
 			Events.callout_requested.emit("PERFECT! +%d" % awarded, Color("#F5C14E"), callout_pos)
+		elif _last_landing_quality == &"clutch":
+			Events.callout_requested.emit("CLUTCH!", Color("#FFAA44"), callout_pos)
 		elif _last_landing_quality == &"close_call":
 			Events.callout_requested.emit("CLOSE CALL!", Color("#FF9B71"), callout_pos)
 
@@ -1375,8 +1739,9 @@ func _trigger_campaign_victory() -> void:
 	if _crane != null:
 		_crane.set_crane_visible(false)
 
+	update_tower_culling(true)
 	if main_camera != null:
-		main_camera.set_orbit_mode(true, Vector3(_summit_center_xz.x, _summit_y * 0.55 + 0.8, _summit_center_xz.y), maxf(14.5, _summit_y * 1.45 + 9.5), 11.0, 14.5, false)
+		main_camera.set_full_tower_showcase(_summit_y, _summit_center_xz, false)
 
 	var stars: int = LevelCatalog.evaluate_stars(active_level_id, score, floor_count)
 	var reward_shards: int = 0
@@ -1407,6 +1772,30 @@ func _try_freeze_older_blocks() -> void:
 		var old_blk: TowerBlock = _stacked_blocks[i]
 		if is_instance_valid(old_blk) and not old_blk.is_settled_frozen:
 			old_blk.freeze_settled()
+
+
+func update_tower_culling(show_all_for_showcase: bool = false) -> Dictionary:
+	## Prunes shadow casting on settled floors > 5 below summit and hides settled blocks far below
+	## the active camera frustum (> 12 floors below summit) so 40-floor towers match Floor 12 draw cost.
+	## Automatically restores 100% visibility when entering Full-Tower Victory / Game Over Zoom-Out!
+	var total: int = _stacked_blocks.size()
+	var vis_count: int = 0
+	var shadow_count: int = 0
+	for i: int in range(total):
+		var blk: TowerBlock = _stacked_blocks[i]
+		if not is_instance_valid(blk) or blk.is_queued_for_deletion():
+			continue
+		var floors_below: int = (total - 1) - i
+		var keep_shadow: bool = (floors_below <= SHADOW_ACTIVE_FLOORS)
+		blk.set_shadow_casting_enabled(keep_shadow)
+		var should_be_visible: bool = true if (show_all_for_showcase or not blk.is_settled_frozen or floors_below <= VISIBLE_BELOW_SUMMIT_FLOORS) else false
+		if blk.visible != should_be_visible:
+			blk.visible = should_be_visible
+		if blk.visible:
+			vis_count += 1
+		if keep_shadow:
+			shadow_count += 1
+	return {"total": total, "visible": vis_count, "shadow_casters": shadow_count}
 
 
 func _arm_next_block(immediate_height: bool) -> void:
@@ -1516,19 +1905,25 @@ func _trigger_game_over() -> void:
 	if is_instance_valid(_active_shard):
 		_active_shard.monitoring = false
 	_retry_lock_timer = RETRY_GRACE_SECONDS
+	update_tower_culling(true)
 	if main_camera != null:
 		main_camera.add_trauma(0.45)
+		main_camera.set_full_tower_showcase(_summit_y, _summit_center_xz, false)
 	_vibrate_if_enabled(38)
 
 	var is_new_best: bool = false
 	if SaveManager != null:
 		if not is_campaign_mode:
 			var floor_bonus: int = SaveManager.compute_endless_floor_bonus(floor_count)
-			if floor_bonus > 0:
-				SaveManager.add_shards(floor_bonus)
+			var delta_bonus: int = maxi(0, floor_bonus - _floor_bonus_paid_shards)
+			if delta_bonus > 0:
+				_floor_bonus_paid_shards += delta_bonus
+				SaveManager.add_shards(delta_bonus)
 			is_new_best = SaveManager.record_arcade_run(get_active_mode_id(), score, floor_count, max_streak, 0)
 		else:
 			is_new_best = SaveManager.record_run(score, floor_count, max_streak, 0)
+	if _hud != null:
+		_hud.set_gameover_continue_offer(get_continue_offer_state())
 	if Events != null:
 		Events.overdrive_changed.emit(false, 0)
 		Events.run_ended.emit(score, floor_count, max_streak, is_new_best)
@@ -1601,8 +1996,10 @@ func _spawn_victory_confetti(world_pos: Vector3, persistent_for_showcase: bool =
 func _trigger_micro_hitstop() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	if SaveManager != null and SaveManager.reduced_motion:
+		return
 	Engine.time_scale = 0.08
-	var timer: SceneTreeTimer = get_tree().create_timer(0.042, true, false, true)
+	var timer: SceneTreeTimer = get_tree().create_timer(0.033, true, false, true)
 	timer.timeout.connect(_restore_time_scale, CONNECT_ONE_SHOT)
 
 
@@ -1634,7 +2031,8 @@ func _configure_lighting_defaults() -> void:
 		sun_light.light_color = Color("#FFE2B3")
 		sun_light.light_energy = 1.56
 		sun_light.shadow_enabled = true
-		sun_light.directional_shadow_max_distance = 48.0
+		sun_light.directional_shadow_max_distance = 38.0
+		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		sun_light.shadow_bias = 0.03
 		sun_light.shadow_normal_bias = 1.1
 
@@ -1674,6 +2072,14 @@ func _build_world_systems() -> void:
 	_wind_streaks.name = "WindStreaksVfx"
 	add_child(_wind_streaks)
 
+	_best_line = BestLineVfx.new()
+	_best_line.name = "BestLineVfx"
+	add_child(_best_line)
+
+	_drop_shadow = DropShadowVfx.new()
+	_drop_shadow.name = "DropShadowVfx"
+	add_child(_drop_shadow)
+
 	_fail_zone = Area3D.new()
 	_fail_zone.name = "FailZone"
 	_fail_zone.collision_layer = 8
@@ -1709,6 +2115,8 @@ func _build_world_systems() -> void:
 	_hud.hud_touch_consumed.connect(notify_hud_button_interaction)
 	_hud.display_mode_toggle_requested.connect(toggle_desktop_display_mode)
 	_hud.quit_requested.connect(_on_quit_requested)
+	_hud.continue_requested.connect(activate_continue)
+	_hud.graphics_settings_changed.connect(apply_graphics_and_fps_settings)
 	add_child(_hud)
 
 

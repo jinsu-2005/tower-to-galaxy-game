@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Luminous Royal Twilight-Blue -> Rich Cosmic Violet -> Warm Sunset Coral-Gold Horizon -->
+    <linearGradient id="vibrantSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E348F"/>
+      <stop offset="44%" stop-color="#532E99"/>
+      <stop offset="76%" stop-color="#8A3A99"/>
+      <stop offset="100%" stop-color="#F28B50"/>
+    </linearGradient>
+    <radialGradient id="nebulaMagenta" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#B05CFF" stop-opacity="0.62"/>
+      <stop offset="55%" stop-color="#7B35C9" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#532E99" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebulaCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#69F0F7" stop-opacity="0.44"/>
+      <stop offset="55%" stop-color="#3FB0E6" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#1E348F" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="horizonSunset" cx="50%" cy="96%" r="64%">
+      <stop offset="0%" stop-color="#FFD275" stop-opacity="0.72"/>
+      <stop offset="48%" stop-color="#F28B50" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#6B2FA0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect x="0" y="0" width="512" height="512" fill="url(#vibrantSky)"/>
+
+  <!-- Luminous diagonal galaxy nebula band -->
+  <g transform="rotate(-24 256 226)">
+    <ellipse cx="256" cy="226" rx="350" ry="124" fill="url(#nebulaMagenta)"/>
+    <ellipse cx="272" cy="212" rx="260" ry="66" fill="url(#nebulaCyan)"/>
+  </g>
+
+  <!-- Warm sunlit coral-gold horizon lift so dark taskbars never swallow the tile -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#horizonSunset)"/>
+
+  <!-- Sparse crisp accent stars cleanly outside the center emblem zone -->
+  <g fill="#FFFFFF">
+    <circle cx="64" cy="76" r="4.0" opacity="0.96"/>
+    <circle cx="118" cy="52" r="2.6" opacity="0.82"/>
+    <circle cx="436" cy="72" r="4.2" opacity="0.96"/>
+    <circle cx="388" cy="48" r="2.6" opacity="0.82"/>
+    <circle cx="458" cy="144" r="3.0" opacity="0.86"/>
+    <circle cx="52" cy="168" r="3.2" opacity="0.84"/>
+  </g>
+  <polygon points="88,122 92,132 102,136 92,140 88,150 84,140 74,136 84,132" fill="#88F7FC" opacity="0.95"/>
+  <polygon points="424,106 429,117 440,122 429,127 424,138 419,127 408,122 419,117" fill="#FFE680" opacity="0.96"/>
+</svg>

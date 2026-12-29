@@ -140,6 +140,10 @@ func get_ring_audit() -> Dictionary:
 		"radial_gap": c_min_r - p_max_r,
 		"pillar_draw_calls": 1 if _pillars_mm != null else 0,
 		"cloud_draw_calls": 1 if _clouds_mm != null else 0,
+		"pillars_shadow_off": _pillars_mm != null and _pillars_mm.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"clouds_shadow_off": _clouds_mm != null and _clouds_mm.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"pillars_gi_disabled": _pillars_mm != null and _pillars_mm.gi_mode == GeometryInstance3D.GI_MODE_DISABLED,
+		"clouds_gi_disabled": _clouds_mm != null and _clouds_mm.gi_mode == GeometryInstance3D.GI_MODE_DISABLED,
 	}
 
 
@@ -164,6 +168,7 @@ func _build_sky_pillars() -> void:
 	_pillars_mm.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_pillars_mm.multimesh = mm
 	_pillars_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pillars_mm.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if PaletteCatalog != null:
 		_pillars_mm.material_override = PaletteCatalog.get_material_for_slot("stone_shadow")
 	add_child(_pillars_mm)
@@ -231,6 +236,7 @@ func _build_low_poly_clouds() -> void:
 	_clouds_mm.multimesh = mm
 	_clouds_mm.material_override = _cloud_mat
 	_clouds_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_clouds_mm.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(_clouds_mm)
 
 	_cloud_angle.resize(CLOUD_COUNT)

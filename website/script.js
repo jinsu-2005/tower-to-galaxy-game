@@ -1,85 +1,88 @@
 (() => {
-  const REPO_API = "https://api.github.com/repos/jinsu-2005/tower-to-galaxy-android-game/releases/latest";
+  const REPO_API = "https://api.github.com/repos/jinsu-2005/tower-to-galaxy-game/releases/latest";
+  // Once Microsoft Store certifies the listing today, paste the live Store URL here:
+  const MS_STORE_URL = "";
 
-  // Mobile nav toggle
-  const navToggle = document.querySelector(".nav-toggle");
-  const navLinks = document.getElementById("nav-links");
-  if (navToggle && navLinks) {
-    navToggle.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("open");
-      navToggle.setAttribute("aria-expanded", String(isOpen));
-    });
-    navLinks.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        navLinks.classList.remove("open");
-        navToggle.setAttribute("aria-expanded", "false");
-      });
-    });
+  // Wire Microsoft Store badge immediately if live URL is configured
+  const msBadge = document.getElementById("ms-store-badge");
+  const msKicker = document.getElementById("ms-store-kicker");
+  if (msBadge && MS_STORE_URL) {
+    msBadge.setAttribute("href", MS_STORE_URL);
+    if (msKicker) msKicker.textContent = "Get it from";
   }
 
-  // Trailer playback & mute controls
+  // Video playback & sound toggle
   const video = document.getElementById("trailer-video");
   const playBtn = document.getElementById("btn-play-toggle");
   const muteBtn = document.getElementById("btn-mute-toggle");
   if (video && playBtn && muteBtn) {
-    const syncVideoUI = () => {
+    const syncVideo = () => {
       playBtn.textContent = video.paused ? "Play" : "Pause";
-      playBtn.setAttribute("aria-label", video.paused ? "Play trailer" : "Pause trailer");
-      muteBtn.textContent = video.muted ? "Unmute Sound" : "Mute Sound";
-      muteBtn.setAttribute("aria-label", video.muted ? "Unmute trailer" : "Mute trailer");
+      playBtn.setAttribute("aria-label", video.paused ? "Play video" : "Pause video");
+      muteBtn.textContent = video.muted ? "Sound Off" : "Sound On";
+      muteBtn.setAttribute("aria-label", video.muted ? "Unmute video" : "Mute video");
     };
 
     playBtn.addEventListener("click", () => {
-      if (video.paused) {
-        video.play().catch(() => {});
-      } else {
-        video.pause();
-      }
-      syncVideoUI();
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
+      syncVideo();
     });
 
     muteBtn.addEventListener("click", () => {
       video.muted = !video.muted;
-      if (!video.muted && video.paused) {
-        video.play().catch(() => {});
-      }
-      syncVideoUI();
+      if (!video.muted && video.paused) video.play().catch(() => {});
+      syncVideo();
     });
 
-    video.addEventListener("play", syncVideoUI);
-    video.addEventListener("pause", syncVideoUI);
-    syncVideoUI();
+    video.addEventListener("play", syncVideo);
+    video.addEventListener("pause", syncVideo);
+    syncVideo();
   }
 
-  // Upgrade Download APK CTA when a signed GitHub Release APK exists
+  // Auto-upgrade download links from latest GitHub Release (Windows Setup, Portable ZIP, Android APK)
   fetch(REPO_API, { headers: { Accept: "application/vnd.github+json" } })
     .then((res) => (res.ok ? res.json() : null))
     .then((release) => {
       if (!release || !Array.isArray(release.assets)) return;
-      const apkAsset = release.assets.find(
-        (asset) => typeof asset.name === "string" && asset.name.toLowerCase().endsWith(".apk")
-      );
-      if (!apkAsset || !apkAsset.browser_download_url) return;
+      const tag = release.tag_name || "v2.0.0";
 
-      const sizeMB = (apkAsset.size / (1024 * 1024)).toFixed(1);
-      const tag = release.tag_name || "v1.0.0";
+      const winSetup = release.assets.find((a) => /setup\.exe$/i.test(a.name || ""));
+      const winPortable = release.assets.find((a) => /portable.*\.zip$/i.test(a.name || ""));
+      const androidApk = release.assets.find((a) => /\.apk$/i.test(a.name || ""));
 
-      document.querySelectorAll("[data-download-link]").forEach((el) => {
-        el.setAttribute("href", apkAsset.browser_download_url);
-      });
-      document.querySelectorAll("[data-download-label]").forEach((el) => {
-        el.textContent = `Download ${tag} (${sizeMB} MB)`;
-      });
-      const meta = document.getElementById("release-meta");
-      if (meta) {
-        meta.textContent = `${tag} • ${sizeMB} MB ARM64 APK • Free, Offline & GPL-3.0`;
+      if (winSetup && winSetup.browser_download_url) {
+        const mb = (winSetup.size / (1024 * 1024)).toFixed(0);
+        document.querySelectorAll("[data-win-installer]").forEach((el) => {
+          el.setAttribute("href", winSetup.browser_download_url);
+        });
+        document.querySelectorAll("[data-win-label]").forEach((el) => {
+          el.textContent = `Windows (${mb} MB)`;
+        });
       }
-    })
-    .catch(() => {
-      // Graceful fallback keeps the default Releases link intact
-    });
 
-  // Interactive Screenshot Lightbox
+      if (winPortable && winPortable.browser_download_url) {
+        document.querySelectorAll("[data-win-portable]").forEach((el) => {
+          el.setAttribute("href", winPortable.browser_download_url);
+        });
+      }
+
+      if (androidApk && androidApk.browser_download_url) {
+        const mb = (androidApk.size / (1024 * 1024)).toFixed(0);
+        document.querySelectorAll("[data-android-apk]").forEach((el) => {
+          el.setAttribute("href", androidApk.browser_download_url);
+        });
+        document.querySelectorAll("[data-android-label]").forEach((el) => {
+          el.textContent = `Android (${mb} MB)`;
+        });
+      }
+
+      const meta = document.getElementById("release-meta");
+      if (meta) meta.textContent = `${tag} · Offline · Free`;
+    })
+    .catch(() => {});
+
+  // Lightbox with keyboard + touch swipe support
   const shots = Array.from(document.querySelectorAll(".shot"));
   const lightbox = document.getElementById("lightbox");
   const lbImg = document.getElementById("lb-img");
@@ -88,12 +91,13 @@
   const lbPrev = document.getElementById("lb-prev");
   const lbNext = document.getElementById("lb-next");
 
-  let activeIndex = -1;
+  let activeIdx = -1;
+  let touchStartX = 0;
 
-  const showShot = (idx) => {
+  const openShot = (idx) => {
     if (!lightbox || !lbImg || !lbCaption || shots.length === 0) return;
-    activeIndex = (idx + shots.length) % shots.length;
-    const btn = shots[activeIndex];
+    activeIdx = (idx + shots.length) % shots.length;
+    const btn = shots[activeIdx];
     const img = btn.querySelector("img");
     if (!img) return;
     lbImg.src = img.getAttribute("src") || "";
@@ -103,30 +107,34 @@
     document.body.style.overflow = "hidden";
   };
 
-  const closeLightbox = () => {
+  const closeBox = () => {
     if (!lightbox) return;
     lightbox.hidden = true;
     document.body.style.overflow = "";
-    activeIndex = -1;
+    activeIdx = -1;
   };
 
-  shots.forEach((btn, idx) => {
-    btn.addEventListener("click", () => showShot(idx));
-  });
-
-  if (lbClose) lbClose.addEventListener("click", closeLightbox);
-  if (lbPrev) lbPrev.addEventListener("click", () => showShot(activeIndex - 1));
-  if (lbNext) lbNext.addEventListener("click", () => showShot(activeIndex + 1));
+  shots.forEach((btn, idx) => btn.addEventListener("click", () => openShot(idx)));
+  if (lbClose) lbClose.addEventListener("click", closeBox);
+  if (lbPrev) lbPrev.addEventListener("click", () => openShot(activeIdx - 1));
+  if (lbNext) lbNext.addEventListener("click", () => openShot(activeIdx + 1));
   if (lightbox) {
     lightbox.addEventListener("click", (e) => {
-      if (e.target === lightbox) closeLightbox();
+      if (e.target === lightbox) closeBox();
     });
+    lightbox.addEventListener("touchstart", (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+    lightbox.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 48) openShot(activeIdx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
   }
 
   document.addEventListener("keydown", (e) => {
     if (!lightbox || lightbox.hidden) return;
-    if (e.key === "Escape") closeLightbox();
-    else if (e.key === "ArrowLeft") showShot(activeIndex - 1);
-    else if (e.key === "ArrowRight") showShot(activeIndex + 1);
+    if (e.key === "Escape") closeBox();
+    else if (e.key === "ArrowLeft") openShot(activeIdx - 1);
+    else if (e.key === "ArrowRight") openShot(activeIdx + 1);
   });
 })();

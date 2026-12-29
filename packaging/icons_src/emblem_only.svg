@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="starAuraCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7AF3F8" stop-opacity="0.62"/>
+      <stop offset="50%" stop-color="#5CE1E6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5CE1E6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="starAuraGold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFBE0" stop-opacity="0.92"/>
+      <stop offset="48%" stop-color="#FFD059" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#FFB830" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7C8"/>
+      <stop offset="45%" stop-color="#FFCA42"/>
+      <stop offset="100%" stop-color="#E08B1B"/>
+    </linearGradient>
+    <linearGradient id="ivoryTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#FFF6E8"/>
+      <stop offset="100%" stop-color="#F5DFC2"/>
+    </linearGradient>
+    <linearGradient id="ivoryLeft" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF6E8"/>
+      <stop offset="100%" stop-color="#E6CFAF"/>
+    </linearGradient>
+    <linearGradient id="periRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#87A6FA"/>
+      <stop offset="55%" stop-color="#6E8CE8"/>
+      <stop offset="100%" stop-color="#4B66C6"/>
+    </linearGradient>
+    <linearGradient id="archBright" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFF9CC"/>
+      <stop offset="45%" stop-color="#FFC63D"/>
+      <stop offset="100%" stop-color="#F08A1C"/>
+    </linearGradient>
+    <linearGradient id="archWarm" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFE88A"/>
+      <stop offset="50%" stop-color="#FFB830"/>
+      <stop offset="100%" stop-color="#D97316"/>
+    </linearGradient>
+    <linearGradient id="goldBevel" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFD45E"/>
+      <stop offset="50%" stop-color="#FFF8D2"/>
+      <stop offset="100%" stop-color="#FFB830"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 1. Soft Luminous Star Halo (pure layered radial gradients, zero SVG filter) -->
+  <circle cx="256" cy="166" r="126" fill="url(#starAuraCyan)"/>
+  <circle cx="256" cy="166" r="82" fill="url(#starAuraGold)"/>
+
+  <!-- 2. Thick Golden Crescent Crane Hook Framing the Top -->
+  <g id="crane_hook">
+    <rect x="245" y="28" width="22" height="48" rx="11" fill="url(#goldMetal)" stroke="#1B2258" stroke-width="7"/>
+    <path d="M 256 62
+             C 156 62, 96 124, 108 206
+             C 113 232, 130 250, 150 256
+             L 164 234
+             C 148 224, 140 208, 138 190
+             C 134 138, 182 96, 256 96
+             C 330 96, 378 138, 374 190
+             C 372 208, 364 224, 348 234
+             L 362 256
+             C 382 250, 399 232, 404 206
+             C 416 124, 356 62, 256 62 Z"
+          fill="url(#goldMetal)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M 156 120 C 186 88, 222 76, 256 76 C 290 76, 326 88, 356 120"
+          fill="none" stroke="#FFFCE0" stroke-width="6" stroke-linecap="round" opacity="0.92"/>
+    <circle cx="256" cy="78" r="24" fill="url(#goldMetal)" stroke="#1B2258" stroke-width="7"/>
+    <circle cx="256" cy="78" r="8.5" fill="#1B2258"/>
+    <circle cx="155" cy="244" r="10" fill="#FFF4B8" stroke="#1B2258" stroke-width="5"/>
+    <circle cx="357" cy="244" r="10" fill="#FFF4B8" stroke="#1B2258" stroke-width="5"/>
+  </g>
+
+  <!-- 3. Sunlit Ivory/Marble & Periwinkle Isometric Tower (3 chunky upward-narrowing blocks, zero speckles) -->
+  <g id="tower_tiers">
+    <!-- === TIER 1 (BASE BLOCK) === -->
+    <polygon points="256,296 428,366 256,436 84,366" fill="url(#ivoryTop)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="84,366 256,436 256,482 84,412" fill="url(#ivoryLeft)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="256,436 428,366 428,412 256,482" fill="url(#periRight)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+    <polyline points="92,369 256,436 420,369" fill="none" stroke="url(#goldBevel)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 2 bold wide golden base portals (1 per face — unmistakable even when shrunk!) -->
+    <path d="M 134 426 L 134 404 C 134 388, 206 416, 206 433 L 206 456 Z" fill="url(#archBright)" stroke="#1B2258" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M 306 456 L 306 433 C 306 416, 378 388, 378 404 L 378 426 Z" fill="url(#archWarm)" stroke="#1B2258" stroke-width="5" stroke-linejoin="round"/>
+
+    <!-- === TIER 2 (MID BLOCK) === -->
+    <polygon points="256,252 386,306 256,360 126,306" fill="url(#ivoryTop)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="126,306 256,360 256,414 126,360" fill="url(#ivoryLeft)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="256,360 386,306 386,360 256,414" fill="url(#periRight)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+    <polyline points="134,309 256,360 378,309" fill="none" stroke="url(#goldBevel)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Bold twin golden arches per face -->
+    <path d="M 150 366 L 150 344 C 150 330, 184 344, 184 358 L 184 380 Z" fill="url(#archBright)" stroke="#1B2258" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M 202 388 L 202 366 C 202 352, 236 366, 236 380 L 236 402 Z" fill="url(#archBright)" stroke="#1B2258" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M 276 402 L 276 380 C 276 366, 310 352, 310 366 L 310 388 Z" fill="url(#archWarm)" stroke="#1B2258" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M 328 380 L 328 358 C 328 344, 362 330, 362 344 L 362 366 Z" fill="url(#archWarm)" stroke="#1B2258" stroke-width="4.5" stroke-linejoin="round"/>
+
+    <!-- === TIER 3 (SUMMIT CROWN BLOCK) === -->
+    <polygon points="256,214 344,252 256,290 168,252" fill="url(#ivoryTop)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="168,252 256,290 256,344 168,306" fill="url(#ivoryLeft)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="256,290 344,252 344,306 256,344" fill="url(#periRight)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+    <polyline points="175,255 256,290 337,255" fill="none" stroke="url(#goldBevel)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Single bold luminous arch per summit face -->
+    <path d="M 192 314 L 192 287 C 192 271, 234 289, 234 306 L 234 333 Z" fill="url(#archBright)" stroke="#1B2258" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M 278 333 L 278 306 C 278 289, 320 271, 320 287 L 320 314 Z" fill="url(#archWarm)" stroke="#1B2258" stroke-width="5" stroke-linejoin="round"/>
+
+    <!-- Crisp bright spine ridge -->
+    <line x1="256" y1="292" x2="256" y2="478" stroke="#FFFFFF" stroke-width="4" opacity="0.72"/>
+  </g>
+
+  <!-- 4. Oversized Radiant White-Gold 4-Point Star Crowning the Tower -->
+  <g id="hero_star">
+    <polygon points="256,82 286,142 348,168 286,194 256,254 226,194 164,168 226,142"
+             fill="#FFD052" stroke="#1B2258" stroke-width="11" stroke-linejoin="round"/>
+    <polygon points="256,82 256,168 226,142" fill="#FFFFFF"/>
+    <polygon points="256,82 286,142 256,168" fill="#FFF1A8"/>
+    <polygon points="348,168 286,194 256,168" fill="#F09A1E"/>
+    <polygon points="348,168 256,168 286,142" fill="#FFF8D2"/>
+    <polygon points="256,254 226,194 256,168" fill="#C7F9FC"/>
+    <polygon points="256,254 256,168 286,194" fill="#FFB830"/>
+    <polygon points="164,168 226,142 256,168" fill="#FFFFFF"/>
+    <polygon points="164,168 256,168 226,194" fill="#E3FCFE"/>
+    <polygon points="256,146 274,168 256,190 238,168" fill="#FFFFFF"/>
+  </g>
+</svg>

@@ -19,6 +19,8 @@ const SKY_SHADER: Shader = preload("res://assets/shaders/solaris_sky.gdshader")
 var _sky_material: ShaderMaterial
 var _current_mood: float = 0.0
 var _target_mood: float = 0.0
+var enable_post_glow: bool = true
+var enable_depth_fog: bool = true
 
 var _presets: Array[Dictionary] = [
 	{
@@ -31,6 +33,7 @@ var _presets: Array[Dictionary] = [
 		"sun_halo_strength": 0.65,
 		"stars": 0.0,
 		"nebula": 0.0,
+		"constellations": 0.0,
 		"nebula_a": Color("#6A48C8"),
 		"nebula_b": Color("#38A8D8"),
 		"sun_color": Color("#FFE6BA"),
@@ -55,6 +58,7 @@ var _presets: Array[Dictionary] = [
 		"sun_halo_strength": 0.78,
 		"stars": 0.62,
 		"nebula": 0.0,
+		"constellations": 0.0,
 		"nebula_a": Color("#7548C8"),
 		"nebula_b": Color("#3AAFD8"),
 		"sun_color": Color("#FFE0A8"),
@@ -79,6 +83,7 @@ var _presets: Array[Dictionary] = [
 		"sun_halo_strength": 0.52,
 		"stars": 0.90,
 		"nebula": 0.24,
+		"constellations": 0.0,
 		"nebula_a": Color("#7444D0"),
 		"nebula_b": Color("#3CB4DC"),
 		"sun_color": Color("#FFD2A0"),
@@ -103,6 +108,7 @@ var _presets: Array[Dictionary] = [
 		"sun_halo_strength": 0.30,
 		"stars": 1.0,
 		"nebula": 0.68,
+		"constellations": 0.58,
 		"nebula_a": Color("#7A48E0"),
 		"nebula_b": Color("#36BEE6"),
 		"sun_color": Color("#FFD9A4"),
@@ -127,6 +133,7 @@ var _presets: Array[Dictionary] = [
 		"sun_halo_strength": 0.18,
 		"stars": 1.0,
 		"nebula": 1.18,
+		"constellations": 1.0,
 		"nebula_a": Color("#884CE8"),
 		"nebula_b": Color("#38D6F0"),
 		"sun_color": Color("#FFE2B8"),
@@ -217,6 +224,7 @@ func apply_mood_value(mood_value: float) -> void:
 		var star_gate: float = smoothstep(0.78, 1.02, clamped)
 		_sky_material.set_shader_parameter("star_intensity", raw_stars * star_gate)
 		_sky_material.set_shader_parameter("nebula_intensity", lerpf(float(a["nebula"]), float(b["nebula"]), t))
+		_sky_material.set_shader_parameter("constellation_intensity", lerpf(float(a["constellations"]), float(b["constellations"]), t))
 		_sky_material.set_shader_parameter("nebula_color_a", (a["nebula_a"] as Color).lerp(b["nebula_a"] as Color, t))
 		_sky_material.set_shader_parameter("nebula_color_b", (a["nebula_b"] as Color).lerp(b["nebula_b"] as Color, t))
 
@@ -227,15 +235,15 @@ func apply_mood_value(mood_value: float) -> void:
 	env.ambient_light_sky_contribution = lerpf(float(a["sky_contrib"]), float(b["sky_contrib"]), t)
 
 	# Depth fog starts at 26m — keeps the hero spire razor crisp while softening distant pillars/clouds!
-	env.fog_enabled = true
+	env.fog_enabled = enable_depth_fog
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_begin = 26.0
 	env.fog_depth_end = 74.0
 	env.fog_light_color = (a["fog_color"] as Color).lerp(b["fog_color"] as Color, t)
 	env.fog_sky_affect = 0.0
 
-	env.glow_enabled = true
-	env.glow_intensity = lerpf(float(a["glow_intensity"]), float(b["glow_intensity"]), t)
+	env.glow_enabled = enable_post_glow
+	env.glow_intensity = lerpf(float(a["glow_intensity"]), float(b["glow_intensity"]), t) if enable_post_glow else 0.0
 	env.glow_bloom = 0.16
 	env.glow_hdr_threshold = 0.90
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX

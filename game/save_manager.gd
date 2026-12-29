@@ -7,7 +7,7 @@ extends Node
 ##   - Exported Desktop w/ portable.txt next to exe + verified write access: <exe_dir>/save/
 ##   - Exported Desktop fallback (Installer & MS Store MSIX): user://
 
-const SAVE_SCHEMA_VERSION: int = 6
+const SAVE_SCHEMA_VERSION: int = 7
 const SAVE_FILENAME: String = "tower_to_galaxy_save.json"
 const DESKTOP_SAVE_DIR: String = "res://.local_save"
 const PORTABLE_MARKER_FILENAME: String = "portable.txt"
@@ -23,6 +23,10 @@ var best_gale_score: int = 0
 var best_obelisk_score: int = 0
 var best_blitz_score: int = 0
 var best_floors: int = 0
+var best_endless_floors: int = 0
+var best_gale_floors: int = 0
+var best_obelisk_floors: int = 0
+var best_blitz_floors: int = 0
 var best_streak: int = 0
 var sun_shards: int = 0
 var active_palette: StringName = &"terracotta"
@@ -32,8 +36,19 @@ var music_muted: bool = false
 var haptics_enabled: bool = true
 var display_mode: String = "windowed" # "windowed" | "fullscreen"
 
+# Schema v7 Settings & View Optimization
+var camera_distance_mode: String = "classic" # "classic" | "wide"
+var drop_shadow_enabled: bool = true
+var reduced_motion: bool = false
+var music_volume: float = 1.0 # 0.0..1.0 (1.0 maps to safe Music headroom -6.0 dB)
+var sfx_volume: float = 1.0   # 0.0..1.0 (1.0 maps to 0.0 dB SFX bus baseline)
+var mobile_perf_tier: String = "balanced" # "battery" | "balanced" | "high"
+var desktop_vsync: bool = true
+var desktop_quality: String = "high" # "low" | "medium" | "high"
+
 var _resolved_save_dir: String = ""
 var _save_storage_mode: StringName = &""
+var save_write_count: int = 0
 
 # Phase 7.5 Independent Per-World Campaign Unlocks & Last Played Mode
 var world_unlocked_max: Array[int] = [1, 5, 9, 13]
@@ -149,6 +164,10 @@ func load_progress() -> void:
 	best_obelisk_score = int(data.get("best_obelisk_score", 0))
 	best_blitz_score = int(data.get("best_blitz_score", 0))
 	best_floors = int(data.get("best_floors", 0))
+	best_endless_floors = int(data.get("best_endless_floors", best_floors))
+	best_gale_floors = int(data.get("best_gale_floors", 0))
+	best_obelisk_floors = int(data.get("best_obelisk_floors", 0))
+	best_blitz_floors = int(data.get("best_blitz_floors", 0))
 	best_streak = int(data.get("best_streak", 0))
 	sun_shards = int(data.get("sun_shards", 0))
 	active_palette = StringName(str(data.get("active_palette", "terracotta")))
@@ -157,6 +176,17 @@ func load_progress() -> void:
 	haptics_enabled = bool(data.get("haptics_enabled", true))
 	var raw_display_mode: String = str(data.get("display_mode", "windowed")).to_lower()
 	display_mode = "fullscreen" if raw_display_mode == "fullscreen" else "windowed"
+	var raw_cam_dist: String = str(data.get("camera_distance_mode", "classic")).to_lower()
+	camera_distance_mode = "wide" if raw_cam_dist == "wide" else "classic"
+	drop_shadow_enabled = bool(data.get("drop_shadow_enabled", true))
+	reduced_motion = bool(data.get("reduced_motion", false))
+	music_volume = clampf(float(data.get("music_volume", 1.0)), 0.0, 1.0)
+	sfx_volume = clampf(float(data.get("sfx_volume", 1.0)), 0.0, 1.0)
+	var raw_perf: String = str(data.get("mobile_perf_tier", "balanced")).to_lower()
+	mobile_perf_tier = raw_perf if (raw_perf == "battery" or raw_perf == "high") else "balanced"
+	desktop_vsync = bool(data.get("desktop_vsync", true))
+	var raw_qual: String = str(data.get("desktop_quality", "high")).to_lower()
+	desktop_quality = raw_qual if (raw_qual == "low" or raw_qual == "medium") else "high"
 	chrono_calm_charges = clampi(int(data.get("chrono_calm_charges", 0)), 0, MAX_POWERUP_CHARGES)
 	golden_brace_charges = clampi(int(data.get("golden_brace_charges", 0)), 0, MAX_POWERUP_CHARGES)
 	last_played_mode = str(data.get("last_played_mode", "campaign"))
@@ -227,6 +257,7 @@ func load_progress() -> void:
 
 
 func save_progress() -> bool:
+	save_write_count += 1
 	var storage_mode: StringName = get_save_storage_mode()
 	if storage_mode == &"editor_local":
 		_ensure_desktop_save_dir()
@@ -241,6 +272,10 @@ func save_progress() -> bool:
 		"best_obelisk_score": best_obelisk_score,
 		"best_blitz_score": best_blitz_score,
 		"best_floors": best_floors,
+		"best_endless_floors": best_endless_floors,
+		"best_gale_floors": best_gale_floors,
+		"best_obelisk_floors": best_obelisk_floors,
+		"best_blitz_floors": best_blitz_floors,
 		"best_streak": best_streak,
 		"sun_shards": sun_shards,
 		"active_palette": String(active_palette),
@@ -249,6 +284,14 @@ func save_progress() -> bool:
 		"music_muted": music_muted,
 		"haptics_enabled": haptics_enabled,
 		"display_mode": display_mode,
+		"camera_distance_mode": camera_distance_mode,
+		"drop_shadow_enabled": drop_shadow_enabled,
+		"reduced_motion": reduced_motion,
+		"music_volume": music_volume,
+		"sfx_volume": sfx_volume,
+		"mobile_perf_tier": mobile_perf_tier,
+		"desktop_vsync": desktop_vsync,
+		"desktop_quality": desktop_quality,
 		"world_unlocked_max": world_unlocked_max,
 		"highest_unlocked_level": highest_unlocked_level,
 		"level_stars": level_stars,
@@ -286,6 +329,17 @@ func add_shards(amount: int) -> int:
 	return sun_shards
 
 
+func spend_shards(cost: int) -> bool:
+	if cost <= 0:
+		return false
+	if sun_shards < cost:
+		return false
+	sun_shards -= cost
+	save_progress()
+	_emit_shards()
+	return true
+
+
 func set_haptics_enabled(enabled: bool) -> void:
 	haptics_enabled = enabled
 	save_progress()
@@ -293,6 +347,48 @@ func set_haptics_enabled(enabled: bool) -> void:
 
 func set_display_mode(mode: String) -> void:
 	display_mode = "fullscreen" if mode.to_lower() == "fullscreen" else "windowed"
+	save_progress()
+
+
+func set_camera_distance_mode(mode: String) -> void:
+	camera_distance_mode = "wide" if mode.to_lower() == "wide" else "classic"
+	save_progress()
+
+
+func set_drop_shadow_enabled(enabled: bool) -> void:
+	drop_shadow_enabled = enabled
+	save_progress()
+
+
+func set_reduced_motion(enabled: bool) -> void:
+	reduced_motion = enabled
+	save_progress()
+
+
+func set_music_volume(vol: float) -> void:
+	music_volume = clampf(vol, 0.0, 1.0)
+	save_progress()
+
+
+func set_sfx_volume(vol: float) -> void:
+	sfx_volume = clampf(vol, 0.0, 1.0)
+	save_progress()
+
+
+func set_mobile_perf_tier(tier: String) -> void:
+	var low: String = tier.to_lower()
+	mobile_perf_tier = low if (low == "battery" or low == "high") else "balanced"
+	save_progress()
+
+
+func set_desktop_vsync(enabled: bool) -> void:
+	desktop_vsync = enabled
+	save_progress()
+
+
+func set_desktop_quality(quality: String) -> void:
+	var low: String = quality.to_lower()
+	desktop_quality = low if (low == "low" or low == "medium") else "high"
 	save_progress()
 
 
@@ -321,18 +417,34 @@ func get_arcade_best_score(mode_id: StringName) -> int:
 			return best_score
 
 
+func get_arcade_best_floors(mode_id: StringName) -> int:
+	match mode_id:
+		&"gale":
+			return best_gale_floors
+		&"obelisk":
+			return best_obelisk_floors
+		&"blitz":
+			return best_blitz_floors
+		_:
+			return best_endless_floors
+
+
 func record_arcade_run(mode_id: StringName, p_score: int, floors: int, max_streak: int, bonus_shards: int = 0) -> bool:
 	var prev_best: int = get_arcade_best_score(mode_id)
 	var is_new_best: bool = p_score > prev_best
 	match mode_id:
 		&"gale":
 			best_gale_score = maxi(best_gale_score, p_score)
+			best_gale_floors = maxi(best_gale_floors, floors)
 		&"obelisk":
 			best_obelisk_score = maxi(best_obelisk_score, p_score)
+			best_obelisk_floors = maxi(best_obelisk_floors, floors)
 		&"blitz":
 			best_blitz_score = maxi(best_blitz_score, p_score)
+			best_blitz_floors = maxi(best_blitz_floors, floors)
 		_:
 			best_score = maxi(best_score, p_score)
+			best_endless_floors = maxi(best_endless_floors, floors)
 	best_floors = maxi(best_floors, floors)
 	best_streak = maxi(best_streak, max_streak)
 	if bonus_shards > 0:

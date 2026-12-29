@@ -5,154 +5,207 @@
 <h1 align="center">Tower to Galaxy</h1>
 
 <p align="center">
-  <strong>A tactile, one-thumb 3D architectural physics tower stacker for Android.</strong><br/>
-  Created &amp; designed by <strong>Jinsu J</strong>
+  <strong>Stack blocks. Reach the galaxy.</strong><br/>
+  A free, offline 3D tower-stacking game for <strong>Windows</strong> &amp; <strong>Android</strong> — zero ads, just play.<br/>
+  Made by <strong>Jinsu J</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/jinsu-2005/tower-to-galaxy-android-game/releases/latest">
-    <img src="https://img.shields.io/badge/release-v1.0.0-F5C14E?style=flat-square&labelColor=161B33" alt="Release v1.0.0" />
+  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/latest">
+    <img src="https://img.shields.io/badge/version-v2.0.0-F5C14E?style=for-the-badge&labelColor=131833" alt="Version 2.0.0" />
   </a>
-  <img src="https://img.shields.io/badge/Android-7.0%2B%20ARM64-3DDC84?style=flat-square&labelColor=161B33" alt="Android 7.0+ ARM64" />
-  <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=flat-square&labelColor=161B33" alt="Godot 4.8" />
-  <a href="LICENSE">
-    <img src="https://img.shields.io/badge/license-GPL--3.0-EB6350?style=flat-square&labelColor=161B33" alt="License GPL-3.0" />
+  <a href="https://jinsu-2005.github.io/tower-to-galaxy-game/">
+    <img src="https://img.shields.io/badge/play-website-2CA8A4?style=for-the-badge&labelColor=131833" alt="Play Website" />
   </a>
-  <img src="https://img.shields.io/badge/offline-zero%20ads-2CA8A4?style=flat-square&labelColor=161B33" alt="100% Offline, Zero Ads" />
-  <a href="https://jinsu-2005.github.io/tower-to-galaxy-android-game/">
-    <img src="https://img.shields.io/badge/website-live-9A75F0?style=flat-square&labelColor=161B33" alt="Live Website" />
+  <img src="https://img.shields.io/badge/Windows_%26_Android-free_%26_offline-7B68EE?style=for-the-badge&labelColor=131833" alt="Windows and Android Free and Offline" />
+  <!-- Swap href to the live Microsoft Store link once approved today -->
+  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/latest">
+    <img src="https://img.shields.io/badge/Microsoft_Store-launching_today-0078D4?style=for-the-badge&logo=microsoft&logoColor=white&labelColor=131833" alt="Microsoft Store Launching Today" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/jinsu-2005/tower-to-galaxy-android-game/releases/latest"><strong>Download APK</strong></a>
-  &nbsp;•&nbsp;
-  <a href="https://jinsu-2005.github.io/tower-to-galaxy-android-game/"><strong>Live Website</strong></a>
-  &nbsp;•&nbsp;
-  <a href="https://jinsu-2005.github.io/tower-to-galaxy-android-game/#trailer"><strong>Watch Trailer</strong></a>
-  &nbsp;•&nbsp;
+  <a href="https://jinsu-2005.github.io/tower-to-galaxy-game/"><strong>Website</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/latest"><strong>Download v2.0</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://jinsu-2005.github.io/tower-to-galaxy-game/#trailer"><strong>Watch Trailer</strong></a>
+  &nbsp;&middot;&nbsp;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
 </p>
 
 ---
 
 <p align="center">
-  <img src="media/banner_showcase.png" alt="Tower to Galaxy Showcase Banner" width="100%" />
+  <a href="https://jinsu-2005.github.io/tower-to-galaxy-game/">
+    <img src="media/banner_showcase.png" alt="Tower to Galaxy v2.0 — Windows and Android" width="100%" />
+  </a>
 </p>
 
-<p align="center">
-  <img src="media/gameplay_preview.gif" alt="Tower to Galaxy Gameplay Preview" width="280" />
-</p>
+<br/>
 
----
-
-## Why I Built This
-
-Honestly, I just got tired of trying to play a quick time-pass game on my phone and getting hit with a 30-second ad after every single round, or having to turn on Wi-Fi just to tap a screen. So I decided to build my own — something you can open anywhere, play with one thumb, and actually enjoy getting better at.
-
-I'm really into clean, minimal 3D art (stuff like *Monument Valley*) and simple one-tap arcade games that get surprisingly tense once your stack gets high. I built *Tower to Galaxy* from scratch in Godot 4.8 using Sculta for the 3D blocks, writing the shaders, UI, and audio pipeline myself so it runs smoothly offline on normal Android phones — completely free, no ads, no tracking, and no weird permissions.
-
-## Modes & Gameplay Features
-
-- **Sanctuary Campaign — 4 Worlds / 16 Handcrafted Levels**
-  - **World 1 — Starlit Coast:** Calm twilight skies, learn *Perfect Fit* & *Star Resonance*.
-  - **World 2 — Zephyr Ridge:** Dynamic mid-air Wind Gusts & fortified *Anchor Bastions*.
-  - **World 3 — Twilight Citadel:** Narrow `1.85m` *Obelisk* precision tiers & subtle Z-sway.
-  - **World 4 — Obsidian Zenith:** Tempo swings, *Star Prisms*, and *Galaxy Finale*.
-  - Independent per-world openers (`L1`, `L5`, `L9`, `L13` unlocked immediately), `1★ / 2★ / 3★` mastery curve (`48` total stars), victory confetti fountain, and a cancelable `3.5s` auto-continue countdown into the next unlocked level.
-- **4 Instant Arcade Modes (All Unlocked Immediately)**
-  - **Endless Zenith** — Infinite escalating climb through shifting skies.
-  - **Gale Trial** — Active Wind Gusts from Floor 1 with `WIND MASTER! +2x` bonus.
-  - **Obelisk Precision** — Narrow `1.85m` tiers from Floor 1 with `2x` score multiplier.
-  - **Star Blitz (60s)** — Time attack: `+3.0s` per Perfect drop, `-5.0s` + instant reload per miss.
-- **Combo Mastery & Special Blocks**
-  - **Star Resonance (`3x`):** Widens Perfect Fit tolerance (`0.14m → 0.20m` with safe micro-centering inside `_integrate_forces()`), boosts lantern emission, and doubles Star Shard rewards.
-  - **Galaxy Overdrive (`5x`):** Unlocks a wind-compensated 3D guide beam and spiraling golden summit aura.
-  - **Special Architectural Blocks:** Heavy **Anchor Bastion** (`mass = 4.6`, high damping), glowing **Star Prism** (`+5 ✦` / `+10 ✦` in Overdrive), narrow **Obelisk** (`1.85m`), and milestone `2.45m` **Crown Deck**.
-- **Workshop Power-Ups & Runtime Palette Swaps**
-  - **Chrono Calm (`SLOW-MO`):** `-50%` swing speed for `4.0s` with radial countdown arc and cyan time-dilation vignette (pause-safe).
-  - **Golden Brace (`BRACE`):** Locks the top 3 dynamic blocks solid with a golden stabilization ring.
-  - **3 Architectural Palettes:** *Sunset* (default), *Aegean Santorini*, and *Obsidian & Gold* — live 3D preview right inside the Workshop.
-
-## Screenshots
+## Watch It in Action
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="media/screenshots/01_title.png" alt="Live 3D Title Screen" /><br/><sub><strong>Live 3D Title</strong></sub></td>
-    <td align="center" width="33%"><img src="media/screenshots/02_gameplay_combo.png" alt="Star Resonance Combo" /><br/><sub><strong>Star Resonance &amp; Shards</strong></sub></td>
-    <td align="center" width="33%"><img src="media/screenshots/03_powerups_action.png" alt="Slow-Mo and Golden Brace" /><br/><sub><strong>Slow-Mo &amp; Golden Brace</strong></sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><img src="media/screenshots/04_game_modes.png" alt="Instant Arcade Modes" /><br/><sub><strong>Game Modes</strong></sub></td>
-    <td align="center" width="33%"><img src="media/screenshots/05_campaign_worlds.png" alt="Campaign World Map" /><br/><sub><strong>Campaign Worlds</strong></sub></td>
-    <td align="center" width="33%"><img src="media/screenshots/06_victory_confetti.png" alt="Victory Confetti" /><br/><sub><strong>Victory &amp; Unlocks</strong></sub></td>
+    <td width="56%" align="center" valign="middle">
+      <a href="https://jinsu-2005.github.io/tower-to-galaxy-game/#trailer">
+        <img src="media/gameplay_preview.gif" alt="Tower to Galaxy v2.0 Gameplay Loop" width="100%" />
+      </a>
+      <br/>
+      <sub>Live v2.0 gameplay — click to watch the full HD video with music</sub>
+    </td>
+    <td width="44%" valign="middle">
+      <h3>One tap. Real physics.</h3>
+      <p>
+        Wait for the crane to swing over your tower, drop the block, and try not to let the whole thing tip over when the wind picks up.
+      </p>
+      <p>
+        The higher you stack, the darker and cooler the sky gets — going from warm sunset all the way up into glowing constellations and deep space.
+      </p>
+      <p>
+        <strong><a href="https://jinsu-2005.github.io/tower-to-galaxy-game/#trailer">&#9654; Watch Full HD Video (with sound)</a></strong><br/>
+        <sub>Direct file: <a href="media/tower_to_galaxy_trailer.mp4">tower_to_galaxy_trailer.mp4</a></sub>
+      </p>
+      <p>
+        <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/latest">
+          <img src="https://img.shields.io/badge/Download_for_Windows-Setup_%2F_ZIP-F5C14E?style=for-the-badge&labelColor=131833" alt="Download for Windows" />
+        </a>
+        <br/>
+        <!-- Swap href to your Microsoft Store URL once certified today -->
+        <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/latest">
+          <img src="https://img.shields.io/badge/Microsoft_Store-Coming_Today-0078D4?style=for-the-badge&logo=microsoft&logoColor=white&labelColor=131833" alt="Microsoft Store Coming Today" />
+        </a>
+      </p>
+    </td>
   </tr>
 </table>
 
-## Verified Engineering Highlights
+---
 
-- **Rendering (`gl_compatibility`):** Tested on physical Android hardware (**Moto G57 Power, Adreno 710, OpenGL ES 3.2**). Concentric non-overlapping backdrop rings render `12` floating rock islets (`r = 15.6..21.4m`) and `22` stylized clouds (`r = 28.5..41.5m`) in **1 `MultiMeshInstance3D` draw call each**.
-- **Custom GLSL Shaders:**
-  - `assets/shaders/solaris_sky.gdshader` — 4-stop vertical gradient, dual-harmonic twinkling stars, pulsing horizon sun glow, and periodic shooting stars.
-  - `assets/shaders/solaris_cloud.gdshader` — Wrap-lit peach/gold sunlit rims with lavender-rose undersides and distance fog fading.
-- **Deterministic Jolt Physics 3D:** `10` velocity steps / `4` position steps, `physics_interpolation = true` (transforms always applied before `reset_physics_interpolation()`), strict `1:1:1` `CollisionShape3D` scale, wind cutoff on first block contact, and rolling `FREEZE_MODE_STATIC` freezing (`>= 5` floors below summit) to keep active solver work bounded.
-- **Single Android Permission:** Audited with `aapt2 dump permissions` on the exported ARM64 debug APK — requests **only `android.permission.VIBRATE`**. Zero internet, network, storage, camera, or analytics permissions.
-- **Mobile-First Audio Pipeline:** `23` `.ogg` Vorbis streams including 2 seamless equal-power crossfaded music loops (`highpass=f=110` to curb phone-speaker rattle, `-19 LUFS`, peak `<= -2.0 dBFS`, `Music` bus `-6.0 dB`) and a dedicated ducked/faded wind-gust loop player.
-- **Atomic Persistence (Schema v5):** Saves to `user://tower_to_galaxy_save.json` on Android (`res://.local_save/` on desktop testing) via temp-file write + atomic rename.
-- **Automated QA Suite:** Strictly typed GDScript (`untyped_declaration = 2`) verified across **5 automated test scenes** (`test_hud_safe_area`, `test_phase3_gameplay`, `test_phase6_flow`, `test_phase7_campaign`, `test_phase75_modes`) plus a dedicated Jolt `Area3D` vs. static-frozen smoke check.
+## Why I Made This
 
-## Tools & Stack
+Honestly, I just got annoyed trying to play quick casual games and getting hit with a 30-second ad after every single round, or needing Wi-Fi just to tap a screen. So I made my own.
 
-| Layer | Technology |
-| :--- | :--- |
-| **Game Engine** | Godot 4.8 (GDScript, strict static typing) |
-| **Renderer** | Compatibility (`gl_compatibility` / OpenGL ES 3.x) |
-| **3D Physics** | Jolt Physics 3D (`physics_interpolation = true`) |
-| **3D Assets** | Sculta 0.5.1 — 11 watertight procedural `.glb` models (zero Draco) |
-| **Typography** | Outfit (`SemiBold`, `Bold`, `ExtraBold` — SIL OFL 1.1) |
-| **Audio** | 23 `.ogg` Vorbis streams normalized via FFmpeg |
-| **Platform** | Android 7.0+ (ARM64 `arm64-v8a`), Adaptive + Monochrome icons |
-| **Hosting & CI** | GitHub Pages via GitHub Actions (`.github/workflows/pages.yml`) |
-
-## Install & Build from Source
-
-### Installing the APK (End Users)
-1. Visit the [**Latest Release**](https://github.com/jinsu-2005/tower-to-galaxy-android-game/releases/latest) page.
-2. Download `TowerToGalaxy_v1.0.0_release.apk` (when published) onto an ARM64 Android phone.
-3. Open the file, allow **Install unknown apps** if prompted, and play — **zero internet required**.
-
-*(Note: Debug APKs are never uploaded to public GitHub Releases.)*
-
-### Building Locally (Developers)
-1. Install **Godot 4.8** with **Android Export Templates (`4.8.stable`)**, **Android SDK** (`build-tools` + `platform-tools`), and **JDK**.
-2. Clone the repository:
-   ```sh
-   git clone https://github.com/jinsu-2005/tower-to-galaxy-android-game.git
-   cd tower-to-galaxy-android-game
-   ```
-3. Import assets and verify:
-   ```sh
-   godot --headless --path . --import
-   godot --headless --path . res://tests/test_hud_safe_area.tscn
-   ```
-4. For release signing, export using Godot's environment variables so secrets never touch `export_presets.cfg`:
-   ```sh
-   # Windows PowerShell (prompt securely for your keystore password)
-   $env:GODOT_ANDROID_KEYSTORE_RELEASE_PATH = "<path-to-your-release.keystore>"
-   $env:GODOT_ANDROID_KEYSTORE_RELEASE_USER = "<your-alias>"
-   $env:GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD = Read-Host -MaskInput "Keystore password"
-   godot --headless --path . --export-release "Android" "builds/TowerToGalaxy_v1.0.0_release.apk"
-   ```
-
-## Contributing, License & Attributions
-
-- Contributions and bug reports are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-- Licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE).
-- Third-party notices and asset attributions are listed in [assets/third_party/ATTRIBUTIONS.md](assets/third_party/ATTRIBUTIONS.md).
-- Full engineering design log: [docs/DESIGN_AND_PLAN.md](docs/DESIGN_AND_PLAN.md).
+I wanted something calm, clean, and actually fun to get good at — whether you're playing with one thumb on your phone or chilling on your PC. **Tower to Galaxy** is completely free, works 100% offline, and has zero ads or weird tracking.
 
 ---
 
+## Screenshots
+
+### On PC (Windows)
+
 <p align="center">
-  <sub><strong>Tower to Galaxy v1.0.0</strong> • Created &amp; Designed by <strong>Jinsu J</strong> • 100% Offline • Zero Ads</sub>
+  <img src="media/screenshots/02_desktop_galaxy.png" alt="Deep Galaxy Climb on Windows" width="100%" /><br/>
+  <sub><strong>Deep Galaxy Climb</strong> — glowing constellations, floating best-height ring, and grounded drop shadow</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="media/screenshots/01_desktop_title.png" alt="Desktop Title Screen" width="100%" /><br/>
+      <sub><strong>Live 3D Title Screen</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="media/screenshots/03_game_modes.png" alt="Game Modes Menu" width="100%" /><br/>
+      <sub><strong>Campaign &amp; 4 Instant Arcade Modes</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="media/screenshots/04_victory_zoomout.png" alt="Full Tower Victory Zoom-Out" width="76%" /><br/>
+      <sub><strong>Full-Tower Celebration</strong> — zooms out to show your whole tower after a win</sub>
+    </td>
+  </tr>
+</table>
+
+### On Phone (Android)
+
+<p align="center">
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <img src="media/screenshots/05_mobile_title.png" alt="Android Title Screen" width="290" /><br/>
+        <sub><strong>One-Thumb Mobile Title</strong></sub>
+      </td>
+      <td align="center" width="50%">
+        <img src="media/screenshots/06_mobile_galaxy.png" alt="Android Deep Galaxy Gameplay" width="290" /><br/>
+        <sub><strong>Stacking into the Stars</strong></sub>
+      </td>
+    </tr>
+  </table>
+</p>
+
+---
+
+## What's New in v2.0
+
+- **Now on Windows & Android** — Full widescreen desktop layout, keyboard & mouse controls, windowed or fullscreen mode, and the exact same game on your phone.
+- **Deep Galaxy Sky & Constellations** — Climb past the clouds into starry nights, glowing constellation lines, shooting stars, and a floating **Best Height** ring showing your record.
+- **Cleaner Drop Guide** — A grounded contact shadow lands right on top of your tower (and glows gold when you line up a perfect drop).
+- **Musical Combo Streaks** — Chain perfect drops for rising chimes, tower stabilization, and **CLUTCH!** saves when you barely stay on the edge.
+- **Star Shard Continues** — Mess up past Floor 15 in *Endless Zenith* or *Gale Trial*? Spend Star Shards to stabilize your top blocks and keep climbing (up to 2 times per run).
+- **Settings Everywhere** — Adjust music, sound effects, camera distance, drop guide, and graphics right from the pause screen, modes menu, or workshop.
+- **Brand New App Icon** — Brighter cosmic tower icon that actually stands out on your taskbar and home screen.
+
+### Modes to Play
+- **Campaign (4 Worlds / 16 Levels)** — Go from calm coastal skies to heavy winds, narrow towers, and the galaxy finale.
+- **Endless Zenith** — Stack as high as you can until gravity wins.
+- **Gale Trial** — Non-stop wind gusts from Floor 1 for double points.
+- **Obelisk Precision** — Skinny blocks, no drop shadow, 2x score.
+- **Star Blitz (60s)** — Race the clock (+3s for every Perfect drop).
+- **Workshop** — Unlock new block color themes (*Sunset*, *Aegean Santorini*, *Obsidian & Gold*) and grab **Slow-Mo** or **Brace** power-ups with the Star Shards you earn just by playing.
+
+---
+
+## Controls
+
+| Action | Phone (Android) | PC (Windows) |
+| :--- | :--- | :--- |
+| **Drop Block** | Tap anywhere | `Space` / `Enter` / `Left Click` |
+| **Slow-Mo Power** | Tap Slow-Mo button | `Q` |
+| **Brace Power** | Tap Brace button | `E` |
+| **Continue (when offered)** | Tap Continue | `C` |
+| **Quick Retry** | Tap Retry | `R` |
+| **Pause / Back** | Back / Pause button | `Esc` |
+| **Fullscreen** | Always fullscreen | `F11` or `Alt + Enter` |
+
+---
+
+## Download & Play
+
+- **Official Website:** [jinsu-2005.github.io/tower-to-galaxy-game](https://jinsu-2005.github.io/tower-to-galaxy-game/)
+- **Windows (Installer & Portable ZIP):** Grab the latest build from [GitHub Releases](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/latest)
+  - `TowerToGalaxy_v2.0.0_Setup.exe` — normal Windows installer with Start Menu & desktop shortcut.
+  - `TowerToGalaxy_v2.0.0_Portable_win64.zip` — unzip anywhere and play (keeps your save file right inside the folder).
+- **Microsoft Store:** Launching today! *(The live Store badge above and on the website will link straight there as soon as it goes live.)*
+- **Android:** Watch [GitHub Releases](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/latest) for signed release APKs, or build it yourself below.
+
+<details>
+<summary><strong>Want to open the project in Godot yourself?</strong></summary>
+
+1. Download **Godot 4.8** (standard GDScript version).
+2. Clone this repo:
+   ```sh
+   git clone https://github.com/jinsu-2005/tower-to-galaxy-game.git
+   cd tower-to-galaxy-game
+   ```
+3. Open `project.godot` in Godot 4.8 and hit **Play**!
+
+If you're curious about the behind-the-scenes notes, check out [docs/DESIGN_AND_PLAN.md](docs/DESIGN_AND_PLAN.md).
+
+</details>
+
+---
+
+## Links & Credits
+
+- **Website:** [https://jinsu-2005.github.io/tower-to-galaxy-game/](https://jinsu-2005.github.io/tower-to-galaxy-game/)
+- **Changelog:** [CHANGELOG.md](CHANGELOG.md)
+- **Want to help or report a bug?** See [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Asset Credits:** [assets/third_party/ATTRIBUTIONS.md](assets/third_party/ATTRIBUTIONS.md)
+- **License:** Free & open-source under [GPL-3.0](LICENSE)
+
+<p align="center">
+  <sub><strong>Tower to Galaxy v2.0.0</strong> &middot; Made by <strong>Jinsu J</strong> &middot; 100% Offline &middot; Zero Ads</sub>
 </p>

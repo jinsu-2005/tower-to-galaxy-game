@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Pure-white (#FFFFFF) flat geometric silhouette with crisp negative-space cuts for Android 13+ Material You -->
+  <g fill="#FFFFFF" fill-rule="evenodd">
+    <!-- Thick crescent crane hook with center eyelet cutout -->
+    <path d="M 244 28 L 268 28 L 268 60
+             C 360 64, 418 124, 404 206
+             C 399 232, 382 250, 362 256
+             L 348 234
+             C 364 224, 372 208, 374 190
+             C 378 138, 330 96, 256 96
+             C 182 96, 134 138, 138 190
+             C 140 208, 148 224, 164 234
+             L 150 256
+             C 130 250, 113 232, 108 206
+             C 94 124, 152 64, 244 60 Z
+             M 256 67 A 11 11 0 1 0 256 89 A 11 11 0 1 0 256 67 Z"/>
+
+    <!-- Oversized 4-point star -->
+    <polygon points="256,94 284,146 338,168 284,190 256,242 228,190 174,168 228,146"/>
+
+    <!-- Tier 3 (Summit Crown) with bold negative-space lantern arch cutouts -->
+    <path d="M 256 226 L 342 262 L 342 310 L 256 346 L 170 310 L 170 262 Z
+             M 194 314 L 234 331 L 234 304 C 234 288, 194 271, 194 287 Z
+             M 278 331 L 318 314 L 318 287 C 318 271, 278 288, 278 304 Z"/>
+
+    <!-- Tier 2 (Mid Tier) with clean negative-space gap + bold twin arch cutouts -->
+    <path d="M 156 318 L 256 360 L 356 318 L 386 330 L 386 376 L 256 428 L 126 376 L 126 330 Z
+             M 152 374 L 184 387 L 184 366 C 184 353, 152 340, 152 353 Z
+             M 204 396 L 236 409 L 236 388 C 236 375, 204 362, 204 375 Z
+             M 276 409 L 308 396 L 308 375 C 308 362, 276 375, 276 388 Z
+             M 328 387 L 360 374 L 360 353 C 360 340, 328 353, 328 366 Z"/>
+
+    <!-- Tier 1 (Base Tier) with wide bold portal cuts -->
+    <path d="M 114 388 L 256 444 L 398 388 L 426 400 L 426 432 L 256 490 L 86 432 L 86 400 Z
+             M 134 434 L 204 460 L 204 436 C 204 422, 134 398, 134 412 Z
+             M 308 460 L 378 434 L 378 412 C 378 398, 308 422, 308 436 Z"/>
+  </g>
+</svg>

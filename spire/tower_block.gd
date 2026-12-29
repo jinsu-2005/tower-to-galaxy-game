@@ -53,6 +53,7 @@ var _midair_wind_accel_x: float = 0.0
 var _squash_tween: Tween
 var _brace_flash_tween: Tween
 var _fall_trail: GPUParticles3D
+var _shadows_enabled: bool = true
 
 
 func _ready() -> void:
@@ -108,7 +109,30 @@ func setup(
 	var model_scene: PackedScene = MODEL_SCENES[tier]
 	var model_inst: Node = model_scene.instantiate()
 	_visual_root.add_child(model_inst)
+	_shadows_enabled = true
+	_configure_visual_render_flags(_visual_root, true)
 	refresh_palette()
+
+
+func set_shadow_casting_enabled(enabled: bool) -> void:
+	if _shadows_enabled == enabled:
+		return
+	_shadows_enabled = enabled
+	if _visual_root != null:
+		_configure_visual_render_flags(_visual_root, enabled)
+
+
+func is_shadow_casting_enabled() -> bool:
+	return _shadows_enabled
+
+
+func _configure_visual_render_flags(node: Node, cast_shd: bool) -> void:
+	if node is GeometryInstance3D:
+		var gi: GeometryInstance3D = node as GeometryInstance3D
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shd else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	for c: Node in node.get_children():
+		_configure_visual_render_flags(c, cast_shd)
 
 
 static func get_width_for_tier(t: BlockTier) -> float:
@@ -321,6 +345,25 @@ func play_brace_flash() -> void:
 	_brace_flash_tween.set_trans(Tween.TRANS_CUBIC)
 	_brace_flash_tween.set_ease(Tween.EASE_OUT)
 	_brace_flash_tween.tween_property(overlay_mat, "albedo_color:a", 0.0, 0.38)
+	_brace_flash_tween.chain().tween_callback(_clear_overlay_recursive.bind(_visual_root))
+
+
+func play_clutch_amber_flash() -> void:
+	## Brief warm amber rim highlight when a block survives an extreme overhang ("CLUTCH!").
+	if _visual_root == null:
+		return
+	if _brace_flash_tween != null and _brace_flash_tween.is_valid():
+		_brace_flash_tween.kill()
+	var overlay_mat: StandardMaterial3D = StandardMaterial3D.new()
+	overlay_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	overlay_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	overlay_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	overlay_mat.albedo_color = Color(1.0, 0.62, 0.16, 0.64)
+	_apply_overlay_recursive(_visual_root, overlay_mat)
+	_brace_flash_tween = create_tween()
+	_brace_flash_tween.set_trans(Tween.TRANS_CUBIC)
+	_brace_flash_tween.set_ease(Tween.EASE_OUT)
+	_brace_flash_tween.tween_property(overlay_mat, "albedo_color:a", 0.0, 0.36)
 	_brace_flash_tween.chain().tween_callback(_clear_overlay_recursive.bind(_visual_root))
 
 

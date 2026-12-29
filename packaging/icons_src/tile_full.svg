@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="tileClip">
+      <rect x="12" y="12" width="488" height="488" rx="108" ry="108"/>
+    </clipPath>
+    <!-- Vibrant Royal Twilight-Blue -> Cosmic Violet -> Warm Sunset Coral-Gold Horizon -->
+    <linearGradient id="vibrantSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E348F"/>
+      <stop offset="44%" stop-color="#532E99"/>
+      <stop offset="76%" stop-color="#8A3A99"/>
+      <stop offset="100%" stop-color="#F28B50"/>
+    </linearGradient>
+    <radialGradient id="nebulaMagenta" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#B05CFF" stop-opacity="0.62"/>
+      <stop offset="55%" stop-color="#7B35C9" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#532E99" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebulaCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#69F0F7" stop-opacity="0.44"/>
+      <stop offset="55%" stop-color="#3FB0E6" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#1E348F" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="horizonSunset" cx="50%" cy="96%" r="64%">
+      <stop offset="0%" stop-color="#FFD275" stop-opacity="0.72"/>
+      <stop offset="48%" stop-color="#F28B50" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#6B2FA0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="starAuraCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7AF3F8" stop-opacity="0.64"/>
+      <stop offset="50%" stop-color="#5CE1E6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5CE1E6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="starAuraGold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFBE0" stop-opacity="0.94"/>
+      <stop offset="48%" stop-color="#FFD059" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFB830" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7C8"/>
+      <stop offset="45%" stop-color="#FFCA42"/>
+      <stop offset="100%" stop-color="#E08B1B"/>
+    </linearGradient>
+    <linearGradient id="tileRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE680"/>
+      <stop offset="48%" stop-color="#73F2F7"/>
+      <stop offset="100%" stop-color="#FFCA42"/>
+    </linearGradient>
+    <linearGradient id="ivoryTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#FFF6E8"/>
+      <stop offset="100%" stop-color="#F5DFC2"/>
+    </linearGradient>
+    <linearGradient id="ivoryLeft" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF6E8"/>
+      <stop offset="100%" stop-color="#E6CFAF"/>
+    </linearGradient>
+    <linearGradient id="periRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#87A6FA"/>
+      <stop offset="55%" stop-color="#6E8CE8"/>
+      <stop offset="100%" stop-color="#4B66C6"/>
+    </linearGradient>
+    <linearGradient id="archBright" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFF9CC"/>
+      <stop offset="45%" stop-color="#FFC63D"/>
+      <stop offset="100%" stop-color="#F08A1C"/>
+    </linearGradient>
+    <linearGradient id="archWarm" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFE88A"/>
+      <stop offset="50%" stop-color="#FFB830"/>
+      <stop offset="100%" stop-color="#D97316"/>
+    </linearGradient>
+    <linearGradient id="goldBevel" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFD45E"/>
+      <stop offset="50%" stop-color="#FFF8D2"/>
+      <stop offset="100%" stop-color="#FFB830"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Clipped rounded-square vibrant cosmic badge -->
+  <g clip-path="url(#tileClip)">
+    <rect x="0" y="0" width="512" height="512" fill="url(#vibrantSky)"/>
+    <g transform="rotate(-24 256 226)">
+      <ellipse cx="256" cy="226" rx="350" ry="124" fill="url(#nebulaMagenta)"/>
+      <ellipse cx="272" cy="212" rx="260" ry="66" fill="url(#nebulaCyan)"/>
+    </g>
+    <rect x="0" y="0" width="512" height="512" fill="url(#horizonSunset)"/>
+
+    <!-- Sparse accent sparkles -->
+    <g fill="#FFFFFF">
+      <circle cx="78" cy="82" r="4.0" opacity="0.96"/>
+      <circle cx="432" cy="80" r="4.2" opacity="0.96"/>
+      <circle cx="450" cy="156" r="3.0" opacity="0.86"/>
+      <circle cx="62" cy="174" r="3.0" opacity="0.84"/>
+    </g>
+    <polygon points="88,122 92,131 101,135 92,139 88,148 84,139 75,135 84,131" fill="#88F7FC" opacity="0.95"/>
+    <polygon points="424,112 429,121 438,125 429,129 424,138 419,129 410,125 419,121" fill="#FFE680" opacity="0.96"/>
+
+    <!-- Hero emblem scaled boldly to ~86% fill, dead-centered -->
+    <g transform="translate(256 254) scale(0.93) translate(-256 -256)">
+      <circle cx="256" cy="166" r="126" fill="url(#starAuraCyan)"/>
+      <circle cx="256" cy="166" r="82" fill="url(#starAuraGold)"/>
+
+      <rect x="245" y="28" width="22" height="48" rx="11" fill="url(#goldMetal)" stroke="#1B2258" stroke-width="7"/>
+      <path d="M 256 62
+               C 156 62, 96 124, 108 206
+               C 113 232, 130 250, 150 256
+               L 164 234
+               C 148 224, 140 208, 138 190
+               C 134 138, 182 96, 256 96
+               C 330 96, 378 138, 374 190
+               C 372 208, 364 224, 348 234
+               L 362 256
+               C 382 250, 399 232, 404 206
+               C 416 124, 356 62, 256 62 Z"
+            fill="url(#goldMetal)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+      <path d="M 156 120 C 186 88, 222 76, 256 76 C 290 76, 326 88, 356 120"
+            fill="none" stroke="#FFFCE0" stroke-width="6" stroke-linecap="round" opacity="0.92"/>
+      <circle cx="256" cy="78" r="24" fill="url(#goldMetal)" stroke="#1B2258" stroke-width="7"/>
+      <circle cx="256" cy="78" r="8.5" fill="#1B2258"/>
+      <circle cx="155" cy="244" r="10" fill="#FFF4B8" stroke="#1B2258" stroke-width="5"/>
+      <circle cx="357" cy="244" r="10" fill="#FFF4B8" stroke="#1B2258" stroke-width="5"/>
+
+      <!-- Tier 1 -->
+      <polygon points="256,296 428,366 256,436 84,366" fill="url(#ivoryTop)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+      <polygon points="84,366 256,436 256,482 84,412" fill="url(#ivoryLeft)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+      <polygon points="256,436 428,366 428,412 256,482" fill="url(#periRight)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+      <polyline points="92,369 256,436 420,369" fill="none" stroke="url(#goldBevel)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 134 426 L 134 404 C 134 388, 206 416, 206 433 L 206 456 Z" fill="url(#archBright)" stroke="#1B2258" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M 306 456 L 306 433 C 306 416, 378 388, 378 404 L 378 426 Z" fill="url(#archWarm)" stroke="#1B2258" stroke-width="5" stroke-linejoin="round"/>
+
+      <!-- Tier 2 -->
+      <polygon points="256,252 386,306 256,360 126,306" fill="url(#ivoryTop)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+      <polygon points="126,306 256,360 256,414 126,360" fill="url(#ivoryLeft)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+      <polygon points="256,360 386,306 386,360 256,414" fill="url(#periRight)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+      <polyline points="134,309 256,360 378,309" fill="none" stroke="url(#goldBevel)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 150 366 L 150 344 C 150 330, 184 344, 184 358 L 184 380 Z" fill="url(#archBright)" stroke="#1B2258" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M 202 388 L 202 366 C 202 352, 236 366, 236 380 L 236 402 Z" fill="url(#archBright)" stroke="#1B2258" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M 276 402 L 276 380 C 276 366, 310 352, 310 366 L 310 388 Z" fill="url(#archWarm)" stroke="#1B2258" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M 328 380 L 328 358 C 328 344, 362 330, 362 344 L 362 366 Z" fill="url(#archWarm)" stroke="#1B2258" stroke-width="4.5" stroke-linejoin="round"/>
+
+      <!-- Tier 3 -->
+      <polygon points="256,214 344,252 256,290 168,252" fill="url(#ivoryTop)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+      <polygon points="168,252 256,290 256,344 168,306" fill="url(#ivoryLeft)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+      <polygon points="256,290 344,252 344,306 256,344" fill="url(#periRight)" stroke="#1B2258" stroke-width="7.5" stroke-linejoin="round"/>
+      <polyline points="175,255 256,290 337,255" fill="none" stroke="url(#goldBevel)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 192 314 L 192 287 C 192 271, 234 289, 234 306 L 234 333 Z" fill="url(#archBright)" stroke="#1B2258" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M 278 333 L 278 306 C 278 289, 320 271, 320 287 L 320 314 Z" fill="url(#archWarm)" stroke="#1B2258" stroke-width="5" stroke-linejoin="round"/>
+      <line x1="256" y1="292" x2="256" y2="478" stroke="#FFFFFF" stroke-width="4" opacity="0.72"/>
+
+      <!-- Hero 4-point star -->
+      <polygon points="256,82 286,142 348,168 286,194 256,254 226,194 164,168 226,142"
+               fill="#FFD052" stroke="#1B2258" stroke-width="11" stroke-linejoin="round"/>
+      <polygon points="256,82 256,168 226,142" fill="#FFFFFF"/>
+      <polygon points="256,82 286,142 256,168" fill="#FFF1A8"/>
+      <polygon points="348,168 286,194 256,168" fill="#F09A1E"/>
+      <polygon points="348,168 256,168 286,142" fill="#FFF8D2"/>
+      <polygon points="256,254 226,194 256,168" fill="#C7F9FC"/>
+      <polygon points="256,254 256,168 286,194" fill="#FFB830"/>
+      <polygon points="164,168 226,142 256,168" fill="#FFFFFF"/>
+      <polygon points="164,168 256,168 226,194" fill="#E3FCFE"/>
+      <polygon points="256,146 274,168 256,190 238,168" fill="#FFFFFF"/>
+    </g>
+  </g>
+
+  <!-- Crisp luminous gold/cyan border rim so tile pops unmistakably on BOTH dark & light wallpapers -->
+  <rect x="12" y="12" width="488" height="488" rx="108" ry="108" fill="none" stroke="#1B2258" stroke-width="14"/>
+  <rect x="17" y="17" width="478" height="478" rx="103" ry="103" fill="none" stroke="url(#tileRim)" stroke-width="11"/>
+</svg>

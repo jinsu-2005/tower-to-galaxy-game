@@ -13,15 +13,26 @@ export_credentials.cfg
 *.jks
 *.apk
 *.aab
+*.exe
+*.zip
+*.msix
+*.msixupload
 *.idsig
 *.tmp
+*.log
+*.avi
+
+# Python & helper script caches
+__pycache__/
+*.pyc
+*.pyo
 
 # Local Windows MSIX signing / Partner Center identity overrides (never commit!)
 packaging/windows/msix/msix.config.local.json
 packaging/windows/msix/AppxManifest.xml
-*.msix
-*.msixupload
+packaging/windows/icons/master_healed_*.png
 
 # OS / IDE noise
 .DS_Store
 Thumbs.db
+desktop.ini

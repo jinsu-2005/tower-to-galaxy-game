@@ -26,6 +26,8 @@ signal golden_brace_requested()
 signal hud_touch_consumed()
 signal display_mode_toggle_requested()
 signal quit_requested()
+signal continue_requested()
+signal graphics_settings_changed()
 
 const ICON_SOUND_ON: Texture2D = preload("res://assets/icons/icon_sound_on.svg")
 const ICON_SOUND_OFF: Texture2D = preload("res://assets/icons/icon_sound_off.svg")
@@ -49,6 +51,7 @@ const ICON_CHECK: Texture2D = preload("res://assets/icons/icon_check.svg")
 const ICON_RESTART: Texture2D = preload("res://assets/icons/icon_restart.svg")
 const ICON_GRID: Texture2D = preload("res://assets/icons/icon_grid.svg")
 const ICON_STAR_EMPTY: Texture2D = preload("res://assets/icons/icon_star_empty.svg")
+const ICON_EYE: Texture2D = preload("res://assets/icons/icon_eye.svg")
 
 const SPLASH_HOLD_SECONDS: float = 0.72
 const SPLASH_FADE_SECONDS: float = 0.33
@@ -141,20 +144,40 @@ var _ws_shards_label: Label
 var _workshop_palette_row: HBoxContainer
 var _workshop_powerup_row: HBoxContainer
 var _workshop_back_btn: Button
+var _workshop_settings_btn: Button
 var _workshop_from_pause: bool = false
 var _workshop_tab: StringName = &"palettes"
 
-# Settings & Credits Modal (3 Chunky >= 104px Icon Toggle Tiles)
+# Settings & Credits Modal (Compact 2-Tab: GAME | DISPLAY & AUDIO)
 var _settings_overlay: CenterContainer
 var _settings_card: PanelContainer
+var _settings_body_holder: MarginContainer
+var _settings_tab: StringName = &"game"
+var _settings_return_screen: StringName = &"title"
+var _settings_tab_game_btn: Button
+var _settings_tab_display_btn: Button
+var _settings_game_box: VBoxContainer
+var _settings_display_box: VBoxContainer
+var _settings_cam_btn: Button
+var _settings_guide_btn: Button
+var _settings_motion_btn: Button
 var _settings_sfx_tile: Button
 var _settings_music_tile: Button
+var _settings_sfx_slider: HSlider
+var _settings_music_slider: HSlider
+var _settings_sfx_pct_lbl: Label
+var _settings_music_pct_lbl: Label
 var _settings_haptics_tile: Button
+var _settings_perf_btn: Button
 var _settings_display_tile: Button
+var _settings_vsync_btn: Button
+var _settings_quality_btn: Button
 var _settings_controls_panel: PanelContainer
 var _settings_brand_title_label: Label
 var _settings_credits_label: Label
 var _settings_back_btn: Button
+var _syncing_sliders: bool = false
+var _volume_dirty: bool = false
 
 # Pause Modal
 var _pause_overlay: CenterContainer
@@ -164,6 +187,7 @@ var _pause_music_tile: Button
 var _pause_haptics_tile: Button
 var _pause_display_tile: Button
 var _pause_workshop_btn: Button
+var _pause_settings_btn: Button
 var _pause_resume_btn: Button
 var _pause_restart_btn: Button
 var _pause_home_btn: Button
@@ -179,8 +203,15 @@ var _go_floors_value: Label
 var _go_streak_value: Label
 var _go_shards_value: Label
 var _go_palette_row: HBoxContainer
+var _go_continue_btn: Button
 var _go_retry_btn: Button
 var _go_home_btn: Button
+var _go_continue_offer: Dictionary = {}
+
+# Result Screen Photo Mode (Hide UI Eye Toggle)
+var _photo_mode_btn: Button
+var _photo_mode_hidden: bool = false
+var _photo_mode_target: StringName = &""
 
 # Campaign Victory Modal
 var _victory_overlay: CenterContainer
@@ -602,28 +633,123 @@ func close_workshop() -> void:
 		show_title()
 
 
-func show_settings() -> void:
+func show_settings(initial_tab: StringName = &"game", return_to: StringName = &"") -> void:
+	var resolved_return: StringName = return_to
+	if resolved_return == &"":
+		if _submodal_kind == &"workshop" or (_workshop_overlay != null and _workshop_overlay.visible):
+			resolved_return = &"workshop"
+		elif _pause_overlay != null and _pause_overlay.visible:
+			resolved_return = &"pause"
+		elif _modes_panel != null and _modes_panel.visible:
+			resolved_return = &"modes"
+		elif _world_map != null and _world_map.visible:
+			resolved_return = &"map"
+		else:
+			resolved_return = &"title"
+	_settings_return_screen = resolved_return
 	_modal_open = true
 	_submodal_kind = &"settings"
+	_settings_tab = initial_tab if (initial_tab == &"display") else &"game"
 	_clear_gameplay_ephemerals(false)
 	_hide_all_overlays()
+	if _settings_return_screen == &"pause" and _gameplay_hud != null:
+		_gameplay_hud.visible = true
+	_apply_settings_tab()
 	_refresh_audio_buttons()
 	if _scrim != null:
 		_scrim.visible = true
 	if _settings_overlay != null:
 		_settings_overlay.visible = true
 		_begin_panel_transition(_settings_card, true)
+	hud_touch_consumed.emit()
+
+
+func get_settings_return_screen() -> StringName:
+	return _settings_return_screen
+
+
+func select_settings_tab(tab: StringName) -> void:
+	_settings_tab = &"display" if tab == &"display" else &"game"
+	_apply_settings_tab()
+
+
+func set_gameover_continue_offer(offer: Dictionary) -> void:
+	_go_continue_offer = offer.duplicate()
+	_refresh_gameover_continue_button()
+
+
+func toggle_photo_mode() -> bool:
+	if _photo_mode_target == &"":
+		return false
+	_photo_mode_hidden = not _photo_mode_hidden
+	_apply_photo_mode_visibility()
+	return _photo_mode_hidden
+
+
+func is_photo_mode_hidden() -> bool:
+	return _photo_mode_hidden
+
+
+func _apply_photo_mode_visibility() -> void:
+	var show_cards: bool = not _photo_mode_hidden
+	if _scrim != null:
+		_scrim.visible = show_cards
+	if _gameplay_hud != null:
+		_gameplay_hud.visible = false
+	if _photo_mode_target == &"gameover" and _gameover_overlay != null:
+		_gameover_overlay.visible = show_cards
+	elif _photo_mode_target == &"victory" and _victory_overlay != null:
+		_victory_overlay.visible = show_cards
+	if _photo_mode_btn != null:
+		UiStyles.apply_circular_bevel_button(
+			_photo_mode_btn,
+			UiStyles.COL_GOLD_BTN if _photo_mode_hidden else UiStyles.COL_INDIGO_BTN,
+			UiStyles.COL_GOLD_LIP if _photo_mode_hidden else UiStyles.COL_GOLD,
+			78.0
+		)
+		var ic: TextureRect = _photo_mode_btn.get_node_or_null("CircCenter/CircMargin/CircIcon") as TextureRect
+		if ic != null:
+			ic.modulate = UiStyles.COL_DARK_TEXT if _photo_mode_hidden else Color(1.0, 1.0, 1.0, 1.0)
+		_photo_mode_btn.accessibility_name = "Show Results UI" if _photo_mode_hidden else "Hide UI for Tower Photo"
 
 
 func close_settings() -> void:
 	if _submodal_kind != &"settings":
 		return
+	hud_touch_consumed.emit()
+	if _volume_dirty:
+		_volume_dirty = false
+		if SaveManager != null:
+			SaveManager.save_progress()
+	var dest: StringName = _settings_return_screen
 	_submodal_kind = &""
 	if _settings_overlay != null:
 		_settings_overlay.visible = false
 	if _scrim != null:
 		_scrim.visible = false
-	show_title()
+	match dest:
+		&"pause":
+			_modal_open = true
+			if _gameplay_hud != null:
+				_gameplay_hud.visible = true
+			if _scrim != null:
+				_scrim.visible = true
+			if _pause_overlay != null:
+				_pause_overlay.visible = true
+				_begin_panel_transition(_pause_card, true)
+			_refresh_audio_buttons()
+		&"workshop":
+			_modal_open = true
+			_submodal_kind = &"workshop"
+			if _workshop_overlay != null:
+				_workshop_overlay.visible = true
+				_begin_panel_transition(_workshop_card, true)
+		&"modes":
+			show_modes()
+		&"map":
+			show_world_map()
+		_:
+			show_title()
 
 
 func is_modal_open() -> bool:
@@ -682,35 +808,46 @@ func is_point_over_interactive_button(screen_pos: Vector2) -> bool:
 func refresh_display_mode_ui() -> void:
 	var is_fs: bool = SaveManager != null and SaveManager.display_mode == "fullscreen"
 	var label_txt: String = "FULLSCREEN" if is_fs else "WINDOWED"
-	for tile: Button in [_settings_display_tile, _pause_display_tile]:
-		if tile == null:
-			continue
+	if _pause_display_tile != null:
 		UiStyles.apply_bevel_button(
-			tile,
-			UiStyles.COL_TEAL_BTN if is_fs else UiStyles.COL_INDIGO_BTN,
-			UiStyles.COL_TEAL_LIP if is_fs else UiStyles.COL_GOLD,
-			20, 10.0, 10.0
+			_pause_display_tile,
+			UiStyles.COL_INDIGO_BTN,
+			UiStyles.COL_GOLD,
+			20, 14.0, 10.0
 		)
-		var ic: TextureRect = tile.get_node_or_null("TileCenter/TileVBox/IconWrap/TileIcon") as TextureRect
+		var ic: TextureRect = _pause_display_tile.get_node_or_null("TileCenter/TilePad/TileVBox/IconWrap/TileIcon") as TextureRect
 		if ic != null:
 			ic.texture = ICON_GRID
 			ic.modulate = Color(1.0, 1.0, 1.0, 1.0)
-		var lbl: Label = tile.get_node_or_null("TileCenter/TileVBox/TileLabel") as Label
+		var lbl: Label = _pause_display_tile.get_node_or_null("TileCenter/TilePad/TileVBox/TileLabel") as Label
 		if lbl != null:
 			lbl.text = label_txt
 			lbl.add_theme_color_override("font_color", UiStyles.COL_IVORY)
-		tile.accessibility_name = "Display Mode: %s" % label_txt
+		_pause_display_tile.accessibility_name = "Display Mode: %s" % label_txt
+	if _settings_display_tile != null:
+		UiStyles.apply_bevel_button(
+			_settings_display_tile,
+			UiStyles.COL_INDIGO_BTN,
+			UiStyles.COL_GOLD,
+			18, 16.0, 8.0
+		)
+		_set_action_button_content(_settings_display_tile, label_txt, ICON_GRID)
+		_settings_display_tile.accessibility_name = "Display Mode: %s" % label_txt
 
 
 func get_hud_buttons() -> Array[Button]:
 	var list: Array[Button] = []
 	for b: Button in [
 		_mute_btn, _pause_btn, _title_play_btn, _title_modes_btn,
-		_title_workshop_btn, _title_quit_btn, _title_settings_btn, _go_retry_btn, _go_home_btn,
-		_pause_resume_btn, _pause_restart_btn, _pause_home_btn, _pause_workshop_btn, _pause_quit_btn,
+		_title_workshop_btn, _title_quit_btn, _title_settings_btn, _go_continue_btn, _go_retry_btn, _go_home_btn,
+		_pause_resume_btn, _pause_restart_btn, _pause_home_btn, _pause_workshop_btn, _pause_settings_btn, _pause_quit_btn,
 		_pause_sfx_tile, _pause_music_tile, _pause_haptics_tile, _pause_display_tile,
-		_workshop_back_btn, _ws_tab_palettes_btn, _ws_tab_powerups_btn,
-		_settings_back_btn, _settings_sfx_tile, _settings_music_tile, _settings_haptics_tile, _settings_display_tile,
+		_workshop_back_btn, _workshop_settings_btn, _ws_tab_palettes_btn, _ws_tab_powerups_btn,
+		_settings_tab_game_btn, _settings_tab_display_btn,
+		_settings_cam_btn, _settings_guide_btn, _settings_motion_btn, _settings_haptics_tile,
+		_settings_sfx_tile, _settings_music_tile, _settings_perf_btn,
+		_settings_display_tile, _settings_vsync_btn, _settings_quality_btn,
+		_settings_back_btn, _photo_mode_btn,
 		_vic_next_btn, _vic_replay_btn, _vic_map_btn, _chrono_btn, _brace_btn,
 	]:
 		if b != null:
@@ -720,6 +857,30 @@ func get_hud_buttons() -> Array[Button]:
 	if _world_map != null:
 		list.append_array(_world_map.get_interactive_buttons())
 	return list
+
+
+func check_visible_buttons_no_overflow() -> Dictionary:
+	## Walks all currently visible buttons and checks both minimum width <= actual width
+	## AND inner label/icon row width + padding <= actual button width (catches edge crowding!).
+	var violations: Array[String] = []
+	var checked: int = 0
+	for b: Button in get_hud_buttons():
+		if not is_instance_valid(b) or not b.is_visible_in_tree():
+			continue
+		checked += 1
+		var min_w: float = b.get_combined_minimum_size().x
+		var act_w: float = b.size.x
+		if min_w > act_w + 1.0:
+			violations.append("%s(min=%.1f>w=%.1f)" % [b.accessibility_name if b.accessibility_name != "" else b.name, min_w, act_w])
+			continue
+		var content_node: Control = b.get_node_or_null("BtnCenter/BtnContentMargin") as Control
+		if content_node == null:
+			content_node = b.get_node_or_null("TileCenter/TilePad") as Control
+		if content_node != null:
+			var content_min_w: float = content_node.get_combined_minimum_size().x
+			if content_min_w > act_w - 6.0:
+				violations.append("%s(content=%.1f>w-6=%.1f)" % [b.accessibility_name if b.accessibility_name != "" else b.name, content_min_w, act_w - 6.0])
+	return {"ok": violations.is_empty(), "checked": checked, "violations": violations}
 
 
 func get_all_labels_min_font_size() -> int:
@@ -1125,6 +1286,23 @@ func _build_ui_tree() -> void:
 	_build_gameover_overlay(modal_frame)
 	_build_victory_overlay(modal_frame)
 
+	# Floating top-right Photo Mode (Hide UI) Eye button visible strictly on Result screens (Game Over / Victory)
+	var photo_wrap: Control = Control.new()
+	photo_wrap.name = "PhotoModeCornerWrap"
+	photo_wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	photo_wrap.offset_left = -84.0
+	photo_wrap.offset_right = -6.0
+	photo_wrap.offset_top = 6.0
+	photo_wrap.offset_bottom = 84.0
+	photo_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	modal_frame.add_child(photo_wrap)
+
+	_photo_mode_btn = _make_circular_icon_button(ICON_EYE, 78.0, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, "Hide UI for Tower Photo", 36)
+	_photo_mode_btn.visible = false
+	_photo_mode_btn.button_down.connect(_on_hud_button_down)
+	_photo_mode_btn.pressed.connect(_on_photo_mode_pressed)
+	photo_wrap.add_child(_photo_mode_btn)
+
 	# 5. Full-bleed Branded Splash Intro (matched exactly to project.godot boot_splash #252A54!)
 	_build_splash_overlay()
 
@@ -1382,6 +1560,7 @@ func _build_modes_overlay(parent: Control) -> void:
 	_modes_panel.campaign_selected.connect(_on_modes_campaign_selected)
 	_modes_panel.mode_selected.connect(_on_arcade_mode_selected)
 	_modes_panel.back_requested.connect(_on_modes_back)
+	_modes_panel.settings_requested.connect(_on_modes_settings_pressed)
 	parent.add_child(_modes_panel)
 
 
@@ -1391,6 +1570,7 @@ func _build_world_map_overlay(parent: Control) -> void:
 	_world_map.visible = false
 	_world_map.level_selected.connect(_on_world_map_level_selected)
 	_world_map.back_requested.connect(_on_world_map_back)
+	_world_map.settings_requested.connect(_on_map_settings_pressed)
 	parent.add_child(_world_map)
 
 
@@ -1783,6 +1963,10 @@ func _build_workshop_overlay(parent: Control) -> void:
 	ws_s_row.add_child(_ws_shards_label)
 	header.add_child(ws_shard_pill)
 
+	_workshop_settings_btn = _make_circular_icon_button(ICON_GEAR, 78.0, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, "Open Settings from Workshop", 32)
+	_workshop_settings_btn.pressed.connect(_on_workshop_settings_pressed)
+	header.add_child(_workshop_settings_btn)
+
 	# Tabs (78px tall, 16px separation)
 	var tab_row: HBoxContainer = HBoxContainer.new()
 	tab_row.add_theme_constant_override("separation", 16)
@@ -1918,13 +2102,13 @@ func _build_settings_overlay(parent: Control) -> void:
 	_settings_overlay.visible = false
 	parent.add_child(_settings_overlay)
 
-	_settings_card = _make_styled_panel(UiStyles.COL_NAVY_CARD, UiStyles.COL_GOLD, 26, 24.0, 24.0)
-	_settings_card.custom_minimum_size = Vector2(580.0, 0.0)
+	_settings_card = _make_styled_panel(UiStyles.COL_NAVY_CARD, UiStyles.COL_GOLD, 26, 22.0, 20.0)
+	_settings_card.custom_minimum_size = Vector2(648.0, 0.0)
 	_settings_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_settings_overlay.add_child(_settings_card)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 18)
+	vb.add_theme_constant_override("separation", 14)
 	_settings_card.add_child(vb)
 
 	var header: HBoxContainer = HBoxContainer.new()
@@ -1932,38 +2116,79 @@ func _build_settings_overlay(parent: Control) -> void:
 	header.add_theme_constant_override("separation", 12)
 	vb.add_child(header)
 	header.add_child(_make_icon_rect(ICON_GEAR, 34.0))
-	header.add_child(_make_label("SETTINGS", 38, UiStyles.COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER, &"extrabold", false))
+	header.add_child(_make_label("SETTINGS", 36, UiStyles.COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER, &"extrabold", false))
 
-	# 3 Chunky >= 112x112px Square Icon Toggle Tiles in One Row!
-	var tiles_row: HBoxContainer = HBoxContainer.new()
-	tiles_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	tiles_row.add_theme_constant_override("separation", 16)
-	vb.add_child(tiles_row)
+	# 2-Tab Selector: GAME | DISPLAY & AUDIO (identical Teal + subtle Gold rim active accent!)
+	var tab_row: HBoxContainer = HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 14)
+	vb.add_child(tab_row)
 
-	_settings_sfx_tile = _make_toggle_tile("SFX", ICON_SOUND_ON, "Toggle Sound Effects")
-	_settings_sfx_tile.pressed.connect(_on_sfx_toggled)
-	tiles_row.add_child(_settings_sfx_tile)
+	_settings_tab_game_btn = _make_beveled_action_button("GAME", ICON_PLAY, UiStyles.COL_TEAL_BTN, UiStyles.COL_GOLD, 78.0, 24, UiStyles.COL_IVORY, &"extrabold", 24.0)
+	_settings_tab_game_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings_tab_game_btn.accessibility_name = "Game Settings Tab"
+	_settings_tab_game_btn.pressed.connect(_on_settings_tab_selected.bind(&"game"))
+	tab_row.add_child(_settings_tab_game_btn)
 
-	_settings_music_tile = _make_toggle_tile("MUSIC", ICON_MUSIC, "Toggle Sky Ambience")
-	_settings_music_tile.pressed.connect(_on_music_toggled)
-	tiles_row.add_child(_settings_music_tile)
+	_settings_tab_display_btn = _make_beveled_action_button("DISPLAY & AUDIO", ICON_SOUND_ON, UiStyles.COL_INDIGO_BTN, UiStyles.COL_INDIGO_LIP, 78.0, 22, UiStyles.COL_IVORY, &"extrabold", 24.0)
+	_settings_tab_display_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings_tab_display_btn.accessibility_name = "Display and Audio Settings Tab"
+	_settings_tab_display_btn.pressed.connect(_on_settings_tab_selected.bind(&"display"))
+	tab_row.add_child(_settings_tab_display_btn)
 
-	_settings_haptics_tile = _make_toggle_tile("HAPTICS", ICON_VIBRATE, "Toggle Haptic Vibration")
+	# Fixed-min-height body holder guarantees ZERO vertical height jump when switching tabs!
+	_settings_body_holder = MarginContainer.new()
+	_settings_body_holder.name = "SettingsTabBodyHolder"
+	_settings_body_holder.custom_minimum_size = Vector2(0.0, 318.0)
+	_settings_body_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_settings_body_holder)
+
+	# === TAB 1: GAME ===
+	_settings_game_box = VBoxContainer.new()
+	_settings_game_box.name = "SettingsGameTab"
+	_settings_game_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_settings_game_box.add_theme_constant_override("separation", 14)
+	_settings_body_holder.add_child(_settings_game_box)
+
+	var game_row1: HBoxContainer = HBoxContainer.new()
+	game_row1.add_theme_constant_override("separation", 12)
+	_settings_game_box.add_child(game_row1)
+
+	_settings_cam_btn = _make_beveled_action_button("CAM: CLASSIC", ICON_GRID, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, 78.0, 22, UiStyles.COL_IVORY, &"extrabold", 22.0)
+	_settings_cam_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings_cam_btn.accessibility_name = "Camera Distance Mode"
+	_settings_cam_btn.pressed.connect(_on_camera_distance_toggled)
+	game_row1.add_child(_settings_cam_btn)
+
+	_settings_guide_btn = _make_beveled_action_button("GUIDE: ON", ICON_STAR, UiStyles.COL_TEAL_BTN, UiStyles.COL_TEAL_LIP, 78.0, 22, UiStyles.COL_IVORY, &"extrabold", 22.0)
+	_settings_guide_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings_guide_btn.accessibility_name = "Toggle Drop Alignment Shadow"
+	_settings_guide_btn.pressed.connect(_on_drop_guide_toggled)
+	game_row1.add_child(_settings_guide_btn)
+
+	var game_row2: HBoxContainer = HBoxContainer.new()
+	game_row2.add_theme_constant_override("separation", 12)
+	_settings_game_box.add_child(game_row2)
+
+	_settings_motion_btn = _make_beveled_action_button("MOTION: FULL", ICON_SHIELD, UiStyles.COL_INDIGO_BTN, UiStyles.COL_INDIGO_LIP, 78.0, 22, UiStyles.COL_IVORY, &"extrabold", 22.0)
+	_settings_motion_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings_motion_btn.accessibility_name = "Toggle Reduced Motion"
+	_settings_motion_btn.pressed.connect(_on_reduced_motion_toggled)
+	game_row2.add_child(_settings_motion_btn)
+
+	_settings_haptics_tile = _make_beveled_action_button("HAPTICS: ON", ICON_VIBRATE, UiStyles.COL_TEAL_BTN, UiStyles.COL_TEAL_LIP, 78.0, 22, UiStyles.COL_IVORY, &"extrabold", 24.0)
+	_settings_haptics_tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings_haptics_tile.accessibility_name = "Toggle Haptic Vibration"
 	_settings_haptics_tile.visible = not is_desktop_platform()
 	_settings_haptics_tile.pressed.connect(_on_haptics_toggled)
-	tiles_row.add_child(_settings_haptics_tile)
+	game_row2.add_child(_settings_haptics_tile)
 
-	_settings_display_tile = _make_toggle_tile("WINDOWED", ICON_GRID, "Toggle Display Mode")
-	_settings_display_tile.visible = is_desktop_platform()
-	_settings_display_tile.pressed.connect(_on_display_mode_toggled)
-	tiles_row.add_child(_settings_display_tile)
-
-	# Compact Desktop Controls Reference (visible on Windows/Desktop only, >= 22px font floor!)
+	# Compact Desktop Controls Reference lives cleanly inside GAME tab (Desktop only, >= 22px font floor!)
 	_settings_controls_panel = _make_styled_panel(UiStyles.COL_NAVY_TILE, Color(1.0, 0.94, 0.82, 0.28), 16, 16.0, 12.0, 1, false)
+	_settings_controls_panel.name = "DesktopControlsPanel"
 	_settings_controls_panel.visible = is_desktop_platform()
-	vb.add_child(_settings_controls_panel)
+	_settings_game_box.add_child(_settings_controls_panel)
 	var ctrl_lbl: Label = _make_label(
-		"SPACE / CLICK Drop  •  Q / E Powers\nR Retry  •  ESC Pause  •  F11 Fullscreen",
+		"SPACE/CLICK Drop • Q/E Powers • C Continue\nR Retry • ESC Pause • F11 Fullscreen",
 		22,
 		UiStyles.COL_IVORY,
 		HORIZONTAL_ALIGNMENT_CENTER,
@@ -1972,17 +2197,77 @@ func _build_settings_overlay(parent: Control) -> void:
 	)
 	_settings_controls_panel.add_child(ctrl_lbl)
 
+	# === TAB 2: DISPLAY & AUDIO ===
+	_settings_display_box = VBoxContainer.new()
+	_settings_display_box.name = "SettingsDisplayTab"
+	_settings_display_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_settings_display_box.add_theme_constant_override("separation", 12)
+	_settings_display_box.visible = false
+	_settings_body_holder.add_child(_settings_display_box)
+
+	# Music Volume Row (one-tap mute + 0-100% slider + % readout; disk save strictly on drag_ended!)
+	var mus_res: Dictionary = _make_volume_slider_row("MUSIC", ICON_MUSIC, "Toggle Music Mute", "Music Volume")
+	_settings_display_box.add_child(mus_res["row"] as Control)
+	_settings_music_tile = mus_res["mute_btn"] as Button
+	_settings_music_slider = mus_res["slider"] as HSlider
+	_settings_music_pct_lbl = mus_res["pct"] as Label
+	_settings_music_tile.pressed.connect(_on_music_toggled)
+	_settings_music_slider.value_changed.connect(_on_music_slider_changed)
+	_settings_music_slider.drag_ended.connect(_on_volume_slider_drag_ended)
+
+	# SFX Volume Row (one-tap mute + 0-100% slider + % readout; disk save strictly on drag_ended!)
+	var sfx_res: Dictionary = _make_volume_slider_row("SFX", ICON_SOUND_ON, "Toggle SFX Mute", "SFX Volume")
+	_settings_display_box.add_child(sfx_res["row"] as Control)
+	_settings_sfx_tile = sfx_res["mute_btn"] as Button
+	_settings_sfx_slider = sfx_res["slider"] as HSlider
+	_settings_sfx_pct_lbl = sfx_res["pct"] as Label
+	_settings_sfx_tile.pressed.connect(_on_sfx_toggled)
+	_settings_sfx_slider.value_changed.connect(_on_sfx_slider_changed)
+	_settings_sfx_slider.drag_ended.connect(_on_volume_slider_drag_ended)
+
+	# Mobile-Only Performance / FPS Cap Cycle
+	_settings_perf_btn = _make_beveled_action_button("BALANCED 60 FPS", ICON_BOLT, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, 78.0, 22, UiStyles.COL_IVORY, &"extrabold", 24.0)
+	_settings_perf_btn.accessibility_name = "Cycle Mobile Performance Profile"
+	_settings_perf_btn.visible = not is_desktop_platform()
+	_settings_perf_btn.pressed.connect(_on_mobile_perf_cycled)
+	_settings_display_box.add_child(_settings_perf_btn)
+
+	# Desktop-Only Display Mode + V-Sync + Quality Row (extra width ratio for WINDOWED/FULLSCREEN!)
+	var desk_row: HBoxContainer = HBoxContainer.new()
+	desk_row.add_theme_constant_override("separation", 10)
+	desk_row.visible = is_desktop_platform()
+	_settings_display_box.add_child(desk_row)
+
+	_settings_display_tile = _make_beveled_action_button("WINDOWED", ICON_GRID, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, 78.0, 22, UiStyles.COL_IVORY, &"extrabold", 22.0)
+	_settings_display_tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings_display_tile.size_flags_stretch_ratio = 1.32
+	_settings_display_tile.accessibility_name = "Toggle Display Mode"
+	_settings_display_tile.pressed.connect(_on_display_mode_toggled)
+	desk_row.add_child(_settings_display_tile)
+
+	_settings_vsync_btn = _make_beveled_action_button("V-SYNC: ON", null, UiStyles.COL_TEAL_BTN, UiStyles.COL_TEAL_LIP, 78.0, 22, UiStyles.COL_IVORY, &"extrabold", 20.0)
+	_settings_vsync_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings_vsync_btn.accessibility_name = "Toggle V-Sync"
+	_settings_vsync_btn.pressed.connect(_on_desktop_vsync_toggled)
+	desk_row.add_child(_settings_vsync_btn)
+
+	_settings_quality_btn = _make_beveled_action_button("QUAL: HIGH", null, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, 78.0, 22, UiStyles.COL_IVORY, &"extrabold", 20.0)
+	_settings_quality_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings_quality_btn.accessibility_name = "Cycle Desktop Graphics Quality"
+	_settings_quality_btn.pressed.connect(_on_desktop_quality_cycled)
+	desk_row.add_child(_settings_quality_btn)
+
 	# Pure Jinsu J Studio Credit Panel (zero third-party noise!)
-	var credits_panel: PanelContainer = _make_styled_panel(UiStyles.COL_NAVY_TILE, Color(UiStyles.COL_GOLD.r, UiStyles.COL_GOLD.g, UiStyles.COL_GOLD.b, 0.56), 18, 20.0, 18.0, 2, false)
+	var credits_panel: PanelContainer = _make_styled_panel(UiStyles.COL_NAVY_TILE, Color(UiStyles.COL_GOLD.r, UiStyles.COL_GOLD.g, UiStyles.COL_GOLD.b, 0.56), 18, 18.0, 14.0, 2, false)
 	vb.add_child(credits_panel)
 
 	var ver_str: String = str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 	var credit_vb: VBoxContainer = VBoxContainer.new()
 	credit_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	credit_vb.add_theme_constant_override("separation", 6)
+	credit_vb.add_theme_constant_override("separation", 4)
 	credits_panel.add_child(credit_vb)
 
-	_settings_brand_title_label = _make_label("Created & Designed by Jinsu J", 26, UiStyles.COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER, &"extrabold", false)
+	_settings_brand_title_label = _make_label("Created & Designed by Jinsu J", 24, UiStyles.COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER, &"extrabold", false)
 	credit_vb.add_child(_settings_brand_title_label)
 
 	_settings_credits_label = _make_label(
@@ -1997,8 +2282,81 @@ func _build_settings_overlay(parent: Control) -> void:
 
 	_settings_back_btn = _make_beveled_action_button("BACK", ICON_BACK, UiStyles.COL_CORAL_BTN, UiStyles.COL_CORAL_LIP, 80.0, 28, UiStyles.COL_IVORY, &"extrabold", 28.0)
 	_settings_back_btn.accessibility_name = "Close Settings"
+	_settings_back_btn.button_down.connect(_on_hud_button_down)
 	_settings_back_btn.pressed.connect(_on_settings_back_pressed)
 	vb.add_child(_settings_back_btn)
+
+
+func _make_volume_slider_row(title: String, icon_tex: Texture2D, mute_a11y: String, slider_a11y: String) -> Dictionary:
+	var panel: PanelContainer = _make_styled_panel(UiStyles.COL_NAVY_TILE, Color(1.0, 0.94, 0.82, 0.24), 18, 12.0, 10.0, 1, false)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	panel.add_child(row)
+
+	var mute_btn: Button = _make_circular_icon_button(icon_tex, 78.0, UiStyles.COL_TEAL_BTN, UiStyles.COL_TEAL_LIP, mute_a11y, 32)
+	row.add_child(mute_btn)
+
+	var col: VBoxContainer = VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 4)
+	row.add_child(col)
+
+	var top_r: HBoxContainer = HBoxContainer.new()
+	col.add_child(top_r)
+	var title_lbl: Label = _make_label(title, 22, UiStyles.COL_IVORY, HORIZONTAL_ALIGNMENT_LEFT, &"extrabold", false)
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_r.add_child(title_lbl)
+	var pct_lbl: Label = _make_label("100%", 22, UiStyles.COL_GOLD, HORIZONTAL_ALIGNMENT_RIGHT, &"extrabold", true)
+	top_r.add_child(pct_lbl)
+
+	var slider: HSlider = HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 100.0
+	slider.step = 5.0
+	slider.value = 100.0
+	slider.custom_minimum_size = Vector2(220.0, 48.0)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.accessibility_name = slider_a11y
+	var track_bg: StyleBoxFlat = StyleBoxFlat.new()
+	track_bg.bg_color = Color(0.06, 0.08, 0.18, 0.92)
+	track_bg.set_corner_radius_all(8)
+	track_bg.content_margin_top = 8.0
+	track_bg.content_margin_bottom = 8.0
+	var fill_sb: StyleBoxFlat = StyleBoxFlat.new()
+	fill_sb.bg_color = UiStyles.COL_GOLD
+	fill_sb.set_corner_radius_all(8)
+	fill_sb.content_margin_top = 8.0
+	fill_sb.content_margin_bottom = 8.0
+	slider.add_theme_stylebox_override("slider", track_bg)
+	slider.add_theme_stylebox_override("grabber_area", fill_sb)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill_sb)
+	col.add_child(slider)
+
+	return {"row": panel, "mute_btn": mute_btn, "slider": slider, "pct": pct_lbl}
+
+
+func _apply_settings_tab() -> void:
+	var is_game: bool = (_settings_tab == &"game")
+	if _settings_game_box != null:
+		_settings_game_box.visible = is_game
+	if _settings_display_box != null:
+		_settings_display_box.visible = not is_game
+	# Identical active accent (Teal + Gold rim) for BOTH Settings tabs; reserve Coral strictly for primary/exit CTAs!
+	if _settings_tab_game_btn != null:
+		UiStyles.apply_bevel_button(
+			_settings_tab_game_btn,
+			UiStyles.COL_TEAL_BTN if is_game else UiStyles.COL_INDIGO_BTN,
+			UiStyles.COL_GOLD if is_game else UiStyles.COL_INDIGO_LIP,
+			18, 16.0, 8.0
+		)
+	if _settings_tab_display_btn != null:
+		UiStyles.apply_bevel_button(
+			_settings_tab_display_btn,
+			UiStyles.COL_TEAL_BTN if not is_game else UiStyles.COL_INDIGO_BTN,
+			UiStyles.COL_GOLD if not is_game else UiStyles.COL_INDIGO_LIP,
+			18, 16.0, 8.0
+		)
 
 
 func _build_pause_overlay(parent: Control) -> void:
@@ -2010,7 +2368,7 @@ func _build_pause_overlay(parent: Control) -> void:
 	parent.add_child(_pause_overlay)
 
 	_pause_card = _make_styled_panel(UiStyles.COL_NAVY_CARD, UiStyles.COL_GOLD, 26, 24.0, 24.0)
-	_pause_card.custom_minimum_size = Vector2(560.0, 0.0)
+	_pause_card.custom_minimum_size = Vector2(600.0, 0.0)
 	_pause_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_pause_overlay.add_child(_pause_card)
 
@@ -2022,7 +2380,7 @@ func _build_pause_overlay(parent: Control) -> void:
 
 	var tiles_row: HBoxContainer = HBoxContainer.new()
 	tiles_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	tiles_row.add_theme_constant_override("separation", 16)
+	tiles_row.add_theme_constant_override("separation", 14)
 	vb.add_child(tiles_row)
 
 	_pause_sfx_tile = _make_toggle_tile("SFX", ICON_SOUND_ON, "Toggle Sound Effects")
@@ -2039,6 +2397,7 @@ func _build_pause_overlay(parent: Control) -> void:
 	tiles_row.add_child(_pause_haptics_tile)
 
 	_pause_display_tile = _make_toggle_tile("WINDOWED", ICON_GRID, "Toggle Display Mode")
+	_pause_display_tile.size_flags_stretch_ratio = 1.18
 	_pause_display_tile.visible = is_desktop_platform()
 	_pause_display_tile.pressed.connect(_on_display_mode_toggled)
 	tiles_row.add_child(_pause_display_tile)
@@ -2047,9 +2406,23 @@ func _build_pause_overlay(parent: Control) -> void:
 	_pause_resume_btn.pressed.connect(_on_resume_pressed)
 	vb.add_child(_pause_resume_btn)
 
+	# Balanced 2-column [WORKSHOP] | [SETTINGS] row right above [RESTART] | [MODES]
+	var mid_row: HBoxContainer = HBoxContainer.new()
+	mid_row.add_theme_constant_override("separation", 16)
+	vb.add_child(mid_row)
+
 	_pause_workshop_btn = _make_beveled_action_button("WORKSHOP", ICON_PALETTE, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, 78.0, 26, UiStyles.COL_IVORY, &"extrabold", 26.0)
+	_pause_workshop_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pause_workshop_btn.accessibility_name = "Open Workshop from Pause"
 	_pause_workshop_btn.pressed.connect(_on_pause_workshop_pressed)
-	vb.add_child(_pause_workshop_btn)
+	mid_row.add_child(_pause_workshop_btn)
+
+	_pause_settings_btn = _make_beveled_action_button("SETTINGS", ICON_GEAR, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, 78.0, 26, UiStyles.COL_IVORY, &"extrabold", 26.0)
+	_pause_settings_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pause_settings_btn.accessibility_name = "Open Settings from Pause"
+	_pause_settings_btn.button_down.connect(_on_hud_button_down)
+	_pause_settings_btn.pressed.connect(_on_pause_settings_pressed)
+	mid_row.add_child(_pause_settings_btn)
 
 	var lower_row: HBoxContainer = HBoxContainer.new()
 	lower_row.add_theme_constant_override("separation", 16)
@@ -2127,6 +2500,24 @@ func _build_gameover_overlay(parent: Control) -> void:
 	_go_palette_row = HBoxContainer.new()
 	_go_palette_row.add_theme_constant_override("separation", 12)
 	vb.add_child(_go_palette_row)
+
+	# Calibrated Star Shard Continue CTA (visible strictly on eligible Endless Zenith / Gale Trial runs at Floor 15+!)
+	_go_continue_btn = _make_beveled_action_button(
+		"CONTINUE • 15 ✦",
+		ICON_SHARD,
+		UiStyles.COL_GOLD_BTN,
+		UiStyles.COL_GOLD_LIP,
+		84.0,
+		26,
+		UiStyles.COL_DARK_TEXT,
+		&"extrabold",
+		26.0,
+		true
+	)
+	_go_continue_btn.visible = false
+	_go_continue_btn.button_down.connect(_on_hud_button_down)
+	_go_continue_btn.pressed.connect(_on_continue_pressed)
+	vb.add_child(_go_continue_btn)
 
 	var btn_row: HBoxContainer = HBoxContainer.new()
 	btn_row.add_theme_constant_override("separation", 16)
@@ -2493,6 +2884,10 @@ func _hide_all_overlays() -> void:
 	cancel_victory_auto_continue()
 	_vic_animating = false
 	_go_rolling = false
+	_photo_mode_hidden = false
+	_photo_mode_target = &""
+	if _photo_mode_btn != null:
+		_photo_mode_btn.visible = false
 	if _splash_root != null:
 		_splash_root.visible = false
 	if _scrim != null:
@@ -2530,8 +2925,10 @@ func _pop_score_label() -> void:
 
 
 func _refresh_audio_buttons() -> void:
-	var sfx_on: bool = SaveManager == null or not SaveManager.sfx_muted
-	var mus_on: bool = SaveManager == null or not SaveManager.music_muted
+	var sfx_vol: float = SaveManager.sfx_volume if SaveManager != null else 1.0
+	var mus_vol: float = SaveManager.music_volume if SaveManager != null else 1.0
+	var sfx_on: bool = (SaveManager == null or not SaveManager.sfx_muted) and sfx_vol > 0.001
+	var mus_on: bool = (SaveManager == null or not SaveManager.music_muted) and mus_vol > 0.001
 	var hap_on: bool = SaveManager == null or SaveManager.haptics_enabled
 	var all_off: bool = (not sfx_on) and (not mus_on)
 
@@ -2539,9 +2936,73 @@ func _refresh_audio_buttons() -> void:
 		_set_circular_button_icon(_mute_btn, ICON_SOUND_OFF if all_off else ICON_SOUND_ON)
 		_mute_btn.accessibility_name = "Unmute Audio" if all_off else "Mute Audio"
 
-	_style_toggle_tile(_settings_sfx_tile, sfx_on, ICON_SOUND_ON if sfx_on else ICON_SOUND_OFF)
-	_style_toggle_tile(_settings_music_tile, mus_on, ICON_MUSIC)
-	_style_toggle_tile(_settings_haptics_tile, hap_on, ICON_VIBRATE)
+	if _settings_sfx_tile != null:
+		UiStyles.apply_circular_bevel_button(
+			_settings_sfx_tile,
+			UiStyles.COL_TEAL_BTN if sfx_on else UiStyles.COL_SLATE_OFF,
+			UiStyles.COL_TEAL_LIP if sfx_on else UiStyles.COL_SLATE_LIP,
+			78.0
+		)
+		_set_circular_button_icon(_settings_sfx_tile, ICON_SOUND_ON if sfx_on else ICON_SOUND_OFF)
+	if _settings_music_tile != null:
+		UiStyles.apply_circular_bevel_button(
+			_settings_music_tile,
+			UiStyles.COL_TEAL_BTN if mus_on else UiStyles.COL_SLATE_OFF,
+			UiStyles.COL_TEAL_LIP if mus_on else UiStyles.COL_SLATE_LIP,
+			78.0
+		)
+		_set_circular_button_icon(_settings_music_tile, ICON_MUSIC)
+
+	_syncing_sliders = true
+	if _settings_music_slider != null:
+		_settings_music_slider.value = roundf(mus_vol * 100.0)
+	if _settings_music_pct_lbl != null:
+		_settings_music_pct_lbl.text = "OFF" if not mus_on else "%d%%" % int(roundf(mus_vol * 100.0))
+	if _settings_sfx_slider != null:
+		_settings_sfx_slider.value = roundf(sfx_vol * 100.0)
+	if _settings_sfx_pct_lbl != null:
+		_settings_sfx_pct_lbl.text = "OFF" if not sfx_on else "%d%%" % int(roundf(sfx_vol * 100.0))
+	_syncing_sliders = false
+
+	# Settings GAME tab buttons — consistent semantics:
+	#   Multi-option selectors = Navy + Gold rim | Boolean ON = Teal | Boolean OFF = Dark Navy
+	var cam_wide: bool = SaveManager != null and SaveManager.camera_distance_mode == "wide"
+	if _settings_cam_btn != null:
+		UiStyles.apply_bevel_button(_settings_cam_btn, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, 18, 16.0, 8.0)
+		_set_action_button_content(_settings_cam_btn, "CAM: WIDE" if cam_wide else "CAM: CLASSIC", ICON_GRID)
+
+	var guide_on: bool = SaveManager == null or SaveManager.drop_shadow_enabled
+	if _settings_guide_btn != null:
+		UiStyles.apply_bevel_button(_settings_guide_btn, UiStyles.COL_TEAL_BTN if guide_on else UiStyles.COL_INDIGO_BTN, UiStyles.COL_TEAL_LIP if guide_on else UiStyles.COL_INDIGO_LIP, 18, 16.0, 8.0)
+		_set_action_button_content(_settings_guide_btn, "GUIDE: ON" if guide_on else "GUIDE: OFF", ICON_STAR)
+
+	var red_m: bool = SaveManager != null and SaveManager.reduced_motion
+	if _settings_motion_btn != null:
+		UiStyles.apply_bevel_button(_settings_motion_btn, UiStyles.COL_TEAL_BTN if red_m else UiStyles.COL_INDIGO_BTN, UiStyles.COL_TEAL_LIP if red_m else UiStyles.COL_INDIGO_LIP, 18, 16.0, 8.0)
+		_set_action_button_content(_settings_motion_btn, "MOTION: SOFT" if red_m else "MOTION: FULL", ICON_SHIELD)
+
+	if _settings_haptics_tile != null:
+		UiStyles.apply_bevel_button(_settings_haptics_tile, UiStyles.COL_TEAL_BTN if hap_on else UiStyles.COL_INDIGO_BTN, UiStyles.COL_TEAL_LIP if hap_on else UiStyles.COL_INDIGO_LIP, 18, 16.0, 8.0)
+		_set_action_button_content(_settings_haptics_tile, "HAPTICS: ON" if hap_on else "HAPTICS: OFF", ICON_VIBRATE)
+
+	# Mobile Performance tier button (Multi-option selector -> Navy + Gold rim)
+	if _settings_perf_btn != null:
+		var tier: String = SaveManager.mobile_perf_tier if SaveManager != null else "balanced"
+		var p_txt: String = "BATTERY 30 FPS" if tier == "battery" else ("HIGH 120 FPS" if tier == "high" else "BALANCED 60 FPS")
+		UiStyles.apply_bevel_button(_settings_perf_btn, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, 18, 16.0, 8.0)
+		_set_action_button_content(_settings_perf_btn, p_txt, ICON_BOLT)
+
+	# Desktop V-Sync (boolean) & Quality (multi-option selector)
+	var vsync_on: bool = SaveManager == null or SaveManager.desktop_vsync
+	if _settings_vsync_btn != null:
+		UiStyles.apply_bevel_button(_settings_vsync_btn, UiStyles.COL_TEAL_BTN if vsync_on else UiStyles.COL_INDIGO_BTN, UiStyles.COL_TEAL_LIP if vsync_on else UiStyles.COL_INDIGO_LIP, 18, 16.0, 8.0)
+		_set_action_button_content(_settings_vsync_btn, "V-SYNC: ON" if vsync_on else "V-SYNC: OFF", null)
+	if _settings_quality_btn != null:
+		var qual: String = SaveManager.desktop_quality if SaveManager != null else "high"
+		var q_lbl: String = "QUAL: LOW" if qual == "low" else ("QUAL: MED" if qual == "medium" else "QUAL: HIGH")
+		UiStyles.apply_bevel_button(_settings_quality_btn, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, 18, 16.0, 8.0)
+		_set_action_button_content(_settings_quality_btn, q_lbl, null)
+
 	_style_toggle_tile(_pause_sfx_tile, sfx_on, ICON_SOUND_ON if sfx_on else ICON_SOUND_OFF)
 	_style_toggle_tile(_pause_music_tile, mus_on, ICON_MUSIC)
 	_style_toggle_tile(_pause_haptics_tile, hap_on, ICON_VIBRATE)
@@ -2549,6 +3010,43 @@ func _refresh_audio_buttons() -> void:
 	if _pause_home_btn != null:
 		_set_action_button_content(_pause_home_btn, "MAP" if _in_campaign_mode else "MODES", ICON_CROWN if _in_campaign_mode else ICON_GRID)
 	refresh_display_mode_ui()
+
+
+func _refresh_gameover_continue_button() -> void:
+	if _go_continue_btn == null:
+		return
+	var eligible: bool = bool(_go_continue_offer.get("eligible", false))
+	_go_continue_btn.visible = eligible
+	if not eligible:
+		return
+	var can_afford: bool = bool(_go_continue_offer.get("can_afford", false))
+	var cost: int = int(_go_continue_offer.get("cost", 0))
+	var rem: int = int(_go_continue_offer.get("remaining", 0))
+	var shards_now: int = SaveManager.sun_shards if SaveManager != null else int(_go_continue_offer.get("shards", 0))
+	can_afford = can_afford and shards_now >= cost
+	_go_continue_btn.disabled = not can_afford
+	if can_afford:
+		var key_tag: String = " [C]" if is_desktop_platform() else ""
+		var txt: String = "CONTINUE • %d ✦  (%d LEFT)%s" % [cost, rem, key_tag]
+		UiStyles.apply_bevel_button(_go_continue_btn, UiStyles.COL_GOLD_BTN, UiStyles.COL_GOLD_LIP, 18, 16.0, 10.0, UiStyles.COL_DARK_TEXT)
+		_set_action_button_content(_go_continue_btn, txt, ICON_SHARD)
+		var lbl: Label = _go_continue_btn.get_node_or_null("BtnCenter/BtnContentMargin/BtnRow/BtnLabel") as Label
+		if lbl != null:
+			lbl.add_theme_color_override("font_color", UiStyles.COL_DARK_TEXT)
+			lbl.add_theme_constant_override("outline_size", 0)
+		var ic: TextureRect = _go_continue_btn.get_node_or_null("BtnCenter/BtnContentMargin/BtnRow/BtnIcon") as TextureRect
+		if ic != null:
+			ic.modulate = UiStyles.COL_DARK_TEXT
+	else:
+		var txt: String = "NEED %d ✦  (HAVE %d ✦)" % [cost, shards_now]
+		UiStyles.apply_bevel_button(_go_continue_btn, UiStyles.COL_SLATE_OFF, UiStyles.COL_SLATE_LIP, 18, 16.0, 10.0, UiStyles.COL_MUTED)
+		_set_action_button_content(_go_continue_btn, txt, ICON_LOCK)
+		var lbl: Label = _go_continue_btn.get_node_or_null("BtnCenter/BtnContentMargin/BtnRow/BtnLabel") as Label
+		if lbl != null:
+			lbl.add_theme_color_override("font_color", UiStyles.COL_MUTED)
+		var ic: TextureRect = _go_continue_btn.get_node_or_null("BtnCenter/BtnContentMargin/BtnRow/BtnIcon") as TextureRect
+		if ic != null:
+			ic.modulate = UiStyles.COL_MUTED
 
 
 func _on_score_updated(p_score: int, p_best: int, p_floor: int, p_streak: int) -> void:
@@ -2660,7 +3158,7 @@ func _on_run_ended(final_score: int, floors_built: int, max_streak: int, is_new_
 	_submodal_kind = &""
 	_clear_gameplay_ephemerals(true)
 	if _gameplay_hud != null:
-		_gameplay_hud.visible = true
+		_gameplay_hud.visible = false
 	if _scrim != null:
 		_scrim.visible = true
 	if _pause_overlay != null:
@@ -2672,6 +3170,12 @@ func _on_run_ended(final_score: int, floors_built: int, max_streak: int, is_new_
 	if _gameover_overlay != null:
 		_gameover_overlay.visible = true
 		_begin_panel_transition(_gameover_card, true)
+	_photo_mode_hidden = false
+	_photo_mode_target = &"gameover"
+	if _photo_mode_btn != null:
+		_photo_mode_btn.visible = true
+		_apply_photo_mode_visibility()
+	_refresh_gameover_continue_button()
 
 	if _go_header_label != null:
 		_go_header_label.text = "TIME'S UP!" if _active_mode_id == &"blitz" else "RUN COMPLETE"
@@ -2708,7 +3212,7 @@ func _on_campaign_victory(
 	_submodal_kind = &""
 	_clear_gameplay_ephemerals(true)
 	if _gameplay_hud != null:
-		_gameplay_hud.visible = true
+		_gameplay_hud.visible = false
 	if _scrim != null:
 		_scrim.visible = true
 	if _pause_overlay != null:
@@ -2718,6 +3222,11 @@ func _on_campaign_victory(
 	if _victory_overlay != null:
 		_victory_overlay.visible = true
 		_begin_panel_transition(_victory_card, true)
+	_photo_mode_hidden = false
+	_photo_mode_target = &"victory"
+	if _photo_mode_btn != null:
+		_photo_mode_btn.visible = true
+		_apply_photo_mode_visibility()
 
 	var lvl: Dictionary = LevelCatalog.get_level(level_id)
 	if _vic_level_label != null:
@@ -2864,7 +3373,35 @@ func _on_title_settings_pressed() -> void:
 		return
 	if AudioManager != null:
 		AudioManager.play_ui_tap()
-	show_settings()
+	show_settings(&"game", &"title")
+
+
+func _on_modes_settings_pressed() -> void:
+	if _ui_transition_lock > 0.0:
+		return
+	show_settings(&"game", &"modes")
+
+
+func _on_map_settings_pressed() -> void:
+	if _ui_transition_lock > 0.0:
+		return
+	show_settings(&"game", &"map")
+
+
+func _on_workshop_settings_pressed() -> void:
+	if _ui_transition_lock > 0.0:
+		return
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	show_settings(&"game", &"workshop")
+
+
+func _on_pause_settings_pressed() -> void:
+	if _ui_transition_lock > 0.0:
+		return
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	show_settings(&"game", &"pause")
 
 
 func _on_ws_tab_selected(tab: StringName) -> void:
@@ -3018,6 +3555,109 @@ func _on_quit_pressed() -> void:
 	quit_requested.emit()
 
 
+func _on_continue_pressed() -> void:
+	if _ui_transition_lock > 0.0:
+		return
+	hud_touch_consumed.emit()
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	continue_requested.emit()
+
+
+func _on_photo_mode_pressed() -> void:
+	hud_touch_consumed.emit()
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	toggle_photo_mode()
+
+
+func _on_settings_tab_selected(tab: StringName) -> void:
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	select_settings_tab(tab)
+
+
+func _on_camera_distance_toggled() -> void:
+	if SaveManager != null:
+		var next_m: String = "classic" if SaveManager.camera_distance_mode == "wide" else "wide"
+		SaveManager.set_camera_distance_mode(next_m)
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	_refresh_audio_buttons()
+
+
+func _on_drop_guide_toggled() -> void:
+	if SaveManager != null:
+		SaveManager.set_drop_shadow_enabled(not SaveManager.drop_shadow_enabled)
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	_refresh_audio_buttons()
+
+
+func _on_reduced_motion_toggled() -> void:
+	if SaveManager != null:
+		SaveManager.set_reduced_motion(not SaveManager.reduced_motion)
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	_refresh_audio_buttons()
+
+
+func _on_music_slider_changed(val: float) -> void:
+	if _syncing_sliders:
+		return
+	_volume_dirty = true
+	if AudioManager != null:
+		AudioManager.set_music_volume(val / 100.0, false)
+	_refresh_audio_buttons()
+
+
+func _on_sfx_slider_changed(val: float) -> void:
+	if _syncing_sliders:
+		return
+	_volume_dirty = true
+	if AudioManager != null:
+		AudioManager.set_sfx_volume(val / 100.0, false)
+	_refresh_audio_buttons()
+
+
+func _on_volume_slider_drag_ended(_value_changed: bool) -> void:
+	if _volume_dirty:
+		_volume_dirty = false
+		if SaveManager != null:
+			SaveManager.save_progress()
+
+
+func _on_mobile_perf_cycled() -> void:
+	if SaveManager != null:
+		var cur: String = SaveManager.mobile_perf_tier
+		var nxt: String = "balanced" if cur == "battery" else ("high" if cur == "balanced" else "battery")
+		SaveManager.set_mobile_perf_tier(nxt)
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	graphics_settings_changed.emit()
+	_refresh_audio_buttons()
+
+
+func _on_desktop_vsync_toggled() -> void:
+	if SaveManager != null:
+		SaveManager.set_desktop_vsync(not SaveManager.desktop_vsync)
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	graphics_settings_changed.emit()
+	_refresh_audio_buttons()
+
+
+func _on_desktop_quality_cycled() -> void:
+	if SaveManager != null:
+		var cur: String = SaveManager.desktop_quality
+		var nxt: String = "medium" if cur == "low" else ("high" if cur == "medium" else "low")
+		SaveManager.set_desktop_quality(nxt)
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	graphics_settings_changed.emit()
+	_refresh_audio_buttons()
+
+
 func _on_palette_selected(palette_id: StringName) -> void:
 	if AudioManager != null:
 		AudioManager.play_ui_tap()
@@ -3116,10 +3756,10 @@ func _set_circular_button_icon(btn: Button, tex: Texture2D) -> void:
 func _make_toggle_tile(label_txt: String, tex: Texture2D, a11y_name: String) -> Button:
 	var btn: Button = Button.new()
 	btn.text = ""
-	btn.custom_minimum_size = Vector2(150.0, 114.0)
+	btn.custom_minimum_size = Vector2(156.0, 114.0)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.accessibility_name = a11y_name
-	UiStyles.apply_bevel_button(btn, UiStyles.COL_TEAL_BTN, UiStyles.COL_TEAL_LIP, 20, 10.0, 10.0)
+	UiStyles.apply_bevel_button(btn, UiStyles.COL_TEAL_BTN, UiStyles.COL_TEAL_LIP, 20, 14.0, 10.0)
 	_register_tactile_button(btn)
 
 	var center: CenterContainer = CenterContainer.new()
@@ -3128,12 +3768,21 @@ func _make_toggle_tile(label_txt: String, tex: Texture2D, a11y_name: String) -> 
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(center)
 
+	var pad: MarginContainer = MarginContainer.new()
+	pad.name = "TilePad"
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_theme_constant_override("margin_left", 14)
+	pad.add_theme_constant_override("margin_right", 14)
+	pad.add_theme_constant_override("margin_top", 4)
+	pad.add_theme_constant_override("margin_bottom", 6)
+	center.add_child(pad)
+
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.name = "TileVBox"
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_theme_constant_override("separation", 6)
-	center.add_child(vb)
+	pad.add_child(vb)
 
 	var ic_wrap: CenterContainer = CenterContainer.new()
 	ic_wrap.name = "IconWrap"
@@ -3155,15 +3804,15 @@ func _style_toggle_tile(btn: Button, is_on: bool, tex: Texture2D) -> void:
 		return
 	UiStyles.apply_bevel_button(
 		btn,
-		UiStyles.COL_TEAL_BTN if is_on else UiStyles.COL_SLATE_OFF,
-		UiStyles.COL_TEAL_LIP if is_on else UiStyles.COL_SLATE_LIP,
-		20, 10.0, 10.0
+		UiStyles.COL_TEAL_BTN if is_on else UiStyles.COL_INDIGO_BTN,
+		UiStyles.COL_TEAL_LIP if is_on else UiStyles.COL_INDIGO_LIP,
+		20, 14.0, 10.0
 	)
-	var ic: TextureRect = btn.get_node_or_null("TileCenter/TileVBox/IconWrap/TileIcon") as TextureRect
+	var ic: TextureRect = btn.get_node_or_null("TileCenter/TilePad/TileVBox/IconWrap/TileIcon") as TextureRect
 	if ic != null:
 		ic.texture = tex
 		ic.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_on else Color(0.65, 0.68, 0.78, 0.65)
-	var lbl: Label = btn.get_node_or_null("TileCenter/TileVBox/TileLabel") as Label
+	var lbl: Label = btn.get_node_or_null("TileCenter/TilePad/TileVBox/TileLabel") as Label
 	if lbl != null:
 		lbl.add_theme_color_override("font_color", UiStyles.COL_IVORY if is_on else Color(0.70, 0.74, 0.84, 0.72))
 
@@ -3195,6 +3844,8 @@ func _make_beveled_action_button(
 	var content_margin: MarginContainer = MarginContainer.new()
 	content_margin.name = "BtnContentMargin"
 	content_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_margin.add_theme_constant_override("margin_left", 16)
+	content_margin.add_theme_constant_override("margin_right", 16)
 	content_margin.add_theme_constant_override("margin_bottom", 4)
 	center.add_child(content_margin)
 

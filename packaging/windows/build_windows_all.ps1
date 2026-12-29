@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "2.0.0",
     [switch]$SkipExport,
     [switch]$SkipIcons,
     [string]$MsixConfigPath = ""
@@ -38,12 +38,12 @@ New-Item -ItemType Directory -Force -Path $BuildsDir, $WinOutDir, $env:TEMP | Ou
 
 Write-Host "=== Tower to Galaxy v$Version — Windows Packaging Pipeline ===" -ForegroundColor Cyan
 
-# 1. Ensure watermark-free Windows .ico & MS Store tile PNGs exist
+# 1. Ensure SVG-exported Windows .ico & MS Store tile PNGs exist
 $IcoPath = Join-Path $ProjectRoot "assets\icons\tower_to_galaxy.ico"
 if (-not $SkipIcons -and (-not (Test-Path $IcoPath) -or -not (Test-Path (Join-Path $PSScriptRoot "icons\StoreLogo.png")))) {
-    Write-Host "[1/4] Generating watermark-free Windows .ico & MS Store tiles..."
-    & python (Join-Path $PSScriptRoot "generate_windows_icons.py")
-    if ($LASTEXITCODE -ne 0) { throw "Icon generation failed." }
+    Write-Host "[1/4] Generating master SVG Windows .ico & MS Store tiles..."
+    & python (Join-Path $PSScriptRoot "..\export_svg_icons.py")
+    if ($LASTEXITCODE -ne 0) { throw "SVG icon export failed." }
 } else {
     Write-Host "[1/4] Icons already present: $IcoPath"
 }

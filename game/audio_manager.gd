@@ -5,8 +5,11 @@ extends Node
 
 const SFX_POOL_SIZE: int = 8
 
-# Major pentatonic climb ratios for rising Perfect Fit streaks (C5 -> D5 -> E5 -> G5 -> A5 -> C6 -> D6)
-const PENTATONIC_RATIOS: Array[float] = [1.0, 1.1225, 1.2599, 1.4983, 1.6818, 2.0, 2.2449]
+# Major pentatonic climb ratios for rising Perfect Fit streaks (C -> D -> E -> G -> A -> C5 -> D5 -> E5)
+const PENTATONIC_RATIOS: Array[float] = [1.0, 1.1225, 1.2599, 1.4983, 1.6818, 2.0, 2.2449, 2.5198]
+const MUSIC_BUS_HEADROOM_DB: float = -6.0
+const SFX_BUS_HEADROOM_DB: float = 0.0
+const MUTED_BUS_DB: float = -80.0
 
 const STREAM_PATHS: Dictionary[StringName, String] = {
 	&"release": "res://assets/audio/sfx_release.ogg",
@@ -157,10 +160,24 @@ func is_wind_loop_dedicated() -> bool:
 	return is_instance_valid(_wind_player) and (_wind_player not in _sfx_pool)
 
 
+static func linear_volume_to_bus_db(linear_vol: float, headroom_db: float) -> float:
+	var v: float = clampf(linear_vol, 0.0, 1.0)
+	if v <= 0.001:
+		return MUTED_BUS_DB
+	return headroom_db + linear_to_db(v)
+
+
+static func get_pentatonic_pitch_for_streak(streak: int) -> float:
+	var idx: int = clampi(streak - 1, 0, PENTATONIC_RATIOS.size() - 1)
+	return PENTATONIC_RATIOS[idx]
+
+
 func is_all_muted() -> bool:
 	if SaveManager == null:
 		return false
-	return SaveManager.sfx_muted and SaveManager.music_muted
+	var sfx_off: bool = SaveManager.sfx_muted or SaveManager.sfx_volume <= 0.001
+	var mus_off: bool = SaveManager.music_muted or SaveManager.music_volume <= 0.001
+	return sfx_off and mus_off
 
 
 func toggle_master_mute() -> bool:
@@ -168,6 +185,10 @@ func toggle_master_mute() -> bool:
 	set_sfx_muted(mute_now)
 	set_music_muted(mute_now)
 	if not mute_now:
+		if SaveManager != null and SaveManager.sfx_volume <= 0.001:
+			set_sfx_volume(1.0)
+		if SaveManager != null and SaveManager.music_volume <= 0.001:
+			set_music_volume(1.0)
 		play_ui_tap()
 	return mute_now
 
@@ -176,18 +197,66 @@ func set_sfx_muted(muted: bool) -> void:
 	if SaveManager != null:
 		SaveManager.sfx_muted = muted
 		SaveManager.save_progress()
-	var sfx_idx: int = AudioServer.get_bus_index("SFX")
-	if sfx_idx >= 0:
-		AudioServer.set_bus_mute(sfx_idx, muted)
+	_apply_bus_volumes_and_mutes()
 
 
 func set_music_muted(muted: bool) -> void:
 	if SaveManager != null:
 		SaveManager.music_muted = muted
 		SaveManager.save_progress()
+	_apply_bus_volumes_and_mutes()
+
+
+func set_sfx_volume(linear_vol: float, persist: bool = true) -> void:
+	var v: float = clampf(linear_vol, 0.0, 1.0)
+	if SaveManager != null:
+		SaveManager.sfx_volume = v
+		if v > 0.001 and SaveManager.sfx_muted:
+			SaveManager.sfx_muted = false
+		if persist:
+			SaveManager.save_progress()
+	_apply_bus_volumes_and_mutes()
+
+
+func set_music_volume(linear_vol: float, persist: bool = true) -> void:
+	var v: float = clampf(linear_vol, 0.0, 1.0)
+	if SaveManager != null:
+		SaveManager.music_volume = v
+		if v > 0.001 and SaveManager.music_muted:
+			SaveManager.music_muted = false
+		if persist:
+			SaveManager.save_progress()
+	_apply_bus_volumes_and_mutes()
+
+
+func _apply_bus_volumes_and_mutes() -> void:
+	var sfx_vol: float = SaveManager.sfx_volume if SaveManager != null else 1.0
+	var mus_vol: float = SaveManager.music_volume if SaveManager != null else 1.0
+	var sfx_off: bool = (SaveManager != null and SaveManager.sfx_muted) or sfx_vol <= 0.001
+	var mus_off: bool = (SaveManager != null and SaveManager.music_muted) or mus_vol <= 0.001
+
+	var sfx_idx: int = AudioServer.get_bus_index("SFX")
+	if sfx_idx >= 0:
+		AudioServer.set_bus_volume_db(sfx_idx, linear_volume_to_bus_db(sfx_vol, SFX_BUS_HEADROOM_DB))
+		AudioServer.set_bus_mute(sfx_idx, sfx_off)
 	var mus_idx: int = AudioServer.get_bus_index("Music")
 	if mus_idx >= 0:
-		AudioServer.set_bus_mute(mus_idx, muted)
+		AudioServer.set_bus_volume_db(mus_idx, linear_volume_to_bus_db(mus_vol, MUSIC_BUS_HEADROOM_DB))
+		AudioServer.set_bus_mute(mus_idx, mus_off)
+
+
+func play_clutch_strain() -> void:
+	_play_sfx(&"land_thud", 0.62, -3.2)
+	_play_sfx(&"release", 0.68, -6.5)
+
+
+func play_best_line_pass() -> void:
+	_play_sfx(&"prism_chime", 1.18, -1.2)
+	_play_sfx(&"perfect_chime", 1.4983, -2.8)
+
+
+func play_stabilizer_chime() -> void:
+	_play_sfx(&"resonance_bloom", 1.12, -2.4)
 
 
 func play_ui_tap() -> void:
@@ -293,14 +362,7 @@ func _build_players() -> void:
 
 
 func _sync_bus_mutes_from_save() -> void:
-	if SaveManager == null:
-		return
-	var sfx_idx: int = AudioServer.get_bus_index("SFX")
-	if sfx_idx >= 0:
-		AudioServer.set_bus_mute(sfx_idx, SaveManager.sfx_muted)
-	var mus_idx: int = AudioServer.get_bus_index("Music")
-	if mus_idx >= 0:
-		AudioServer.set_bus_mute(mus_idx, SaveManager.music_muted)
+	_apply_bus_volumes_and_mutes()
 
 
 func _start_ambient_if_ready() -> void:
@@ -348,8 +410,7 @@ func _on_block_settled(floor_index: int, quality: StringName, _points_awarded: i
 	if floor_index > 0 and floor_index % 10 == 0:
 		_play_sfx(&"crown_fanfare", 1.0, -1.5)
 	elif quality == &"perfect":
-		var note_idx: int = clampi(streak - 1, 0, PENTATONIC_RATIOS.size() - 1)
-		_play_sfx(&"perfect_chime", PENTATONIC_RATIOS[note_idx], -1.8)
+		_play_sfx(&"perfect_chime", get_pentatonic_pitch_for_streak(streak), -1.8)
 		if streak == 3:
 			_play_sfx(&"resonance_bloom", 1.0, -3.5)
 

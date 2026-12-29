@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/capture_v20_media.gd" id="1_v20"]
+
+[node name="CaptureV20Media" type="Node"]
+script = ExtResource("1_v20")

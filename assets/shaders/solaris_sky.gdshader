@@ -13,6 +13,7 @@ uniform vec3 sun_halo_color : source_color = vec3(1.0, 0.88, 0.65);
 uniform float sun_halo_strength : hint_range(0.0, 2.0) = 0.72;
 uniform float star_intensity : hint_range(0.0, 1.0) = 0.65;
 uniform float nebula_intensity : hint_range(0.0, 1.5) = 0.0;
+uniform float constellation_intensity : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 nebula_color_a : source_color = vec3(0.46, 0.28, 0.86);
 uniform vec3 nebula_color_b : source_color = vec3(0.22, 0.74, 0.90);
 
@@ -20,6 +21,21 @@ float hash21(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
 	p3 += dot(p3, p3.yzx + 33.33);
 	return fract((p3.x + p3.y) * p3.z);
+}
+
+float sd_segment(vec2 p, vec2 a, vec2 b) {
+	vec2 pa = p - a;
+	vec2 ba = b - a;
+	float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+	return length(pa - ba * h);
+}
+
+float draw_constellation_edge(vec2 uv, vec2 a, vec2 b) {
+	float d = sd_segment(uv, a, b);
+	float line_glow = smoothstep(0.0042, 0.0008, d) * 0.42;
+	float node_a = smoothstep(0.011, 0.0018, length(uv - a)) * 1.15;
+	float node_b = smoothstep(0.011, 0.0018, length(uv - b)) * 1.15;
+	return line_glow + max(node_a, node_b);
 }
 
 void sky() {
@@ -99,10 +115,34 @@ void sky() {
 		}
 	}
 
-	// Occasional delicate shooting stars every 7.5s across the upper twilight sky
+	// Subtle glowing constellation lines connecting key zenith stars at Floor 12+ (Starry Night -> Deep Galaxy)
+	// Uses 4-fold integer periodic azimuth tile [0..1) so zero seam ever appears across +-PI!
+	if (constellation_intensity > 0.01 && v > 0.44) {
+		float az_tile = fract((az / 6.2831853 + 0.5) * 4.0);
+		vec2 cuv = vec2(az_tile, v);
+		// Crowned Spire Constellation (5-star geometric asterism)
+		vec2 s0 = vec2(0.18, 0.62);
+		vec2 s1 = vec2(0.34, 0.76);
+		vec2 s2 = vec2(0.50, 0.86);
+		vec2 s3 = vec2(0.66, 0.74);
+		vec2 s4 = vec2(0.80, 0.60);
+		float c_val = 0.0;
+		c_val = max(c_val, draw_constellation_edge(cuv, s0, s1));
+		c_val = max(c_val, draw_constellation_edge(cuv, s1, s2));
+		c_val = max(c_val, draw_constellation_edge(cuv, s2, s3));
+		c_val = max(c_val, draw_constellation_edge(cuv, s3, s4));
+		c_val = max(c_val, draw_constellation_edge(cuv, s1, s3) * 0.75);
+		float c_twinkle = 0.82 + 0.18 * sin(TIME * 1.15 + az_tile * 6.2831853);
+		float c_fade = smoothstep(0.45, 0.62, v);
+		vec3 c_col = mix(vec3(0.48, 0.88, 0.98), vec3(1.0, 0.88, 0.56), smoothstep(0.55, 1.0, c_val));
+		col += c_col * c_val * c_twinkle * c_fade * constellation_intensity * 0.72;
+	}
+
+	// Occasional delicate shooting stars every 7.5s (brighter & slightly more frequent in Deep Galaxy)
 	if (star_intensity > 0.22 && v > 0.56) {
-		float cycle_id = floor(TIME / 7.5);
-		float local_t = fract(TIME / 7.5);
+		float period = mix(7.5, 5.2, clamp(nebula_intensity * 0.8, 0.0, 1.0));
+		float cycle_id = floor(TIME / period);
+		float local_t = fract(TIME / period);
 		if (local_t < 0.14) {
 			float prog = local_t / 0.14;
 			float h_cyc = hash21(vec2(cycle_id * 3.17, 9.41));

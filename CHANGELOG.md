@@ -3,6 +3,29 @@
 All notable changes to **Tower to Galaxy** are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with monotonic Android `version/code = MAJOR * 10000 + MINOR * 100 + PATCH`.
 
+## [2.0.0] — 2026-12-29
+
+### Added
+- **Windows Desktop Release (`TowerToGalaxy.exe`, Portable `.zip`, Inno Setup `.exe`, MS Store MSIX Stage):**
+  - Resizable `1280×720` default window with `F11` / `Alt+Enter` Borderless Fullscreen toggle, dynamic portrait/wide HUD layouts, centered `1140px` desktop play column, and keyboard/mouse controls (`Space`/`Enter`/`Click`, `Q`/`E`, `C`, `R`, `Esc`, `F11`).
+  - Safe portable save routing (`<exe_dir>/save/` when `portable.txt` is present, falling back to `user://` for installed and Microsoft Store builds).
+- **Deep Galaxy Sky, Constellations & 3D Personal Best Line:**
+  - Added **Mood 4.0 (Deep Galaxy)** with painted Milky Way nebula ribbon, glowing star constellations fading in at Floor 12+, Floor 6 cloud-pierce mist puff, and a 3D `★ BEST — FLOOR XX` altitude ring in Endless & Arcade modes.
+- **Grounded Surface-Clipped Drop Alignment Shadow:**
+  - Physically grounded dark-indigo contact shadow clipped strictly to the top summit block's surface (zero overhang into mid-air) with a warm-gold rim glow inside `PERFECT` alignment tolerance (auto-disabled in `Obelisk Precision`).
+- **Tactile Gameplay Polish & Calibrated Star Shard Continue:**
+  - 8-note rising pentatonic `PERFECT` chimes, `3× Perfect` Stabilizer, `CLUTCH!` edge-save amber flash & strain SFX, tactile `33ms` micro-hitstop + camera dip (respecting `MOTION: SOFT`), and Full-Tower Zoom-Out with Photo Mode (Hide UI Eye toggle).
+  - Floor-scaled Star Shard Continue (`Endless Zenith` & `Gale Trial`, Floor 15+, max `2` per run) with safe structural stabilization recovery.
+- **Universal Settings & Compact 2-Tab Modal (`Schema v7`):**
+  - One-tap Settings access from Title, Pause, Game Modes, Campaign World Map, and Workshop with non-destructive Back return stack.
+  - Compact 2-Tab layout (`GAME` • `DISPLAY & AUDIO`) with live Music/SFX volume sliders (zero disk-write spam while dragging), Camera Distance (`Classic` / `Wide`), Drop Guide toggle, `MOTION: FULL/SOFT`, Desktop Display/V-Sync/Quality, and Mobile `30 / 60 / 120 FPS` performance tiers.
+- **Vibrant High-Contrast Icon Kit:**
+  - Hand-coded vector SVG icon set featuring royal twilight-blue/violet/sunset-coral skies and sunlit ivory/gold tower blocks for Windows `.ico`, Microsoft Store tiles, Android adaptive/monochrome layers, and transparent OLED boot splash.
+
+### Improved
+- Off-screen tower floor visibility culling (`> 12` floors below summit) and shadow casting pruning (`> 5` floors below summit) with automatic 100% visibility restoration on Full-Tower Zoom-Out.
+- Dynamic `Camera3D` `KEEP_WIDTH` / `KEEP_HEIGHT` aspect switching (`9:16`, `20:9`, `16:9`, `21:9`), desktop `24 FPS` background focus-out throttle, `GI_MODE_DISABLED` on backdrop MultiMeshes & tower blocks, and tightened shadow distances/atlases across quality presets.
+
 ## [1.0.0] — 2026-12-29
 
 ### Added

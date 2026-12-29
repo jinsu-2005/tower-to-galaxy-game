@@ -7,6 +7,7 @@ extends VBoxContainer
 signal campaign_selected()
 signal mode_selected(mode_id: StringName)
 signal back_requested()
+signal settings_requested()
 
 const ICON_BACK: Texture2D = preload("res://assets/icons/icon_back.svg")
 const ICON_CROWN: Texture2D = preload("res://assets/icons/icon_crown.svg")
@@ -14,8 +15,10 @@ const ICON_WIND: Texture2D = preload("res://assets/icons/icon_wind.svg")
 const ICON_STAR: Texture2D = preload("res://assets/icons/icon_star.svg")
 const ICON_BOLT: Texture2D = preload("res://assets/icons/icon_bolt.svg")
 const ICON_SHARD: Texture2D = preload("res://assets/icons/icon_shard.svg")
+const ICON_GEAR: Texture2D = preload("res://assets/icons/icon_gear.svg")
 
 var _back_btn: Button
+var _settings_btn: Button
 var _shards_label: Label
 var _campaign_btn: Button
 var _campaign_stars_lbl: Label
@@ -35,6 +38,8 @@ func get_interactive_buttons() -> Array[Button]:
 	var list: Array[Button] = []
 	if _back_btn != null:
 		list.append(_back_btn)
+	if _settings_btn != null:
+		list.append(_settings_btn)
 	if _campaign_btn != null:
 		list.append(_campaign_btn)
 	for k: StringName in _mode_buttons.keys():
@@ -108,6 +113,19 @@ func _build_layout() -> void:
 	s_row.add_child(_make_icon_rect(ICON_SHARD, 24.0))
 	_shards_label = _make_label("0", 24, UiStyles.COL_GOLD, HORIZONTAL_ALIGNMENT_LEFT, &"extrabold", true)
 	s_row.add_child(_shards_label)
+
+	_settings_btn = Button.new()
+	_settings_btn.name = "ModesSettingsButton"
+	_settings_btn.text = ""
+	_settings_btn.accessibility_name = "Open Settings"
+	UiStyles.apply_circular_bevel_button(_settings_btn, UiStyles.COL_INDIGO_BTN, UiStyles.COL_GOLD, 78.0)
+	_settings_btn.pressed.connect(_on_settings_pressed)
+	var g_center: CenterContainer = CenterContainer.new()
+	g_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	g_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g_center.add_child(_make_icon_rect(ICON_GEAR, 34.0))
+	_settings_btn.add_child(g_center)
+	top_bar.add_child(_settings_btn)
 
 	# Vertically centered body so 20:9 (720x1600) phones show balanced compact cards with zero vertical voids!
 	var center_body: VBoxContainer = VBoxContainer.new()
@@ -289,6 +307,12 @@ func _on_back_pressed() -> void:
 	if AudioManager != null:
 		AudioManager.play_ui_tap()
 	back_requested.emit()
+
+
+func _on_settings_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_ui_tap()
+	settings_requested.emit()
 
 
 func _make_label(
