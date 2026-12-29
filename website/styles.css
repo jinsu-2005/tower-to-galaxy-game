@@ -144,7 +144,7 @@ header, main, footer {
 .nav-cta {
   background: var(--gold);
   color: var(--ink) !important;
-  min-height: 40px !important;
+  min-height: 44px !important;
   padding: 8px 16px;
   border-radius: 12px;
   font-weight: 800 !important;
@@ -683,7 +683,7 @@ h1 {
     height: 58px;
   }
 
-  .nav-hide-sm {
+  .nav-links .nav-hide-sm {
     display: none;
   }
 
