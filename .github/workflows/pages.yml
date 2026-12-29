@@ -33,6 +33,7 @@ jobs:
           cp -r media/. _site/media/
           rm -f _site/media/.gdignore
           cp assets/icons/launcher_legacy.png _site/assets/launcher_legacy.png
+          touch _site/.nojekyll
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

@@ -48,7 +48,9 @@
 
 ## Why I Built This
 
-I wanted to craft a calm, vibrant, tactile mobile game that respects the player: **instant to play with one thumb, genuinely rewarding to master, 100% offline, with zero ads and zero tracking.** Inspired by minimalist Mediterranean sanctuary architecture and precision arcade stacking, every 3D block, shader, sound effect, and safe-area mobile touch control in *Tower to Galaxy* was engineered from scratch around a fast, clean Godot 4.8 + Sculta pipeline.
+Honestly, I just got tired of trying to play a quick time-pass game on my phone and getting hit with a 30-second ad after every single round, or having to turn on Wi-Fi just to tap a screen. So I decided to build my own — something you can open anywhere, play with one thumb, and actually enjoy getting better at.
+
+I'm really into clean, minimal 3D art (stuff like *Monument Valley*) and simple one-tap arcade games that get surprisingly tense once your stack gets high. I built *Tower to Galaxy* from scratch in Godot 4.8 using Sculta for the 3D blocks, writing the shaders, UI, and audio pipeline myself so it runs smoothly offline on normal Android phones — completely free, no ads, no tracking, and no weird permissions.
 
 ## Modes & Gameplay Features
 
