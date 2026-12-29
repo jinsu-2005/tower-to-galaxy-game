@@ -40,7 +40,7 @@
     syncVideo();
   }
 
-  // Auto-upgrade download links from latest GitHub Release (Windows Setup, Portable ZIP, Android APK)
+  // Keep direct download links synced automatically whenever a newer release ships
   fetch(REPO_API, { headers: { Accept: "application/vnd.github+json" } })
     .then((res) => (res.ok ? res.json() : null))
     .then((release) => {
@@ -52,28 +52,38 @@
       const androidApk = release.assets.find((a) => /\.apk$/i.test(a.name || ""));
 
       if (winSetup && winSetup.browser_download_url) {
-        const mb = (winSetup.size / (1024 * 1024)).toFixed(0);
+        const mb = Math.round(winSetup.size / (1024 * 1024));
         document.querySelectorAll("[data-win-installer]").forEach((el) => {
           el.setAttribute("href", winSetup.browser_download_url);
         });
         document.querySelectorAll("[data-win-label]").forEach((el) => {
-          el.textContent = `Windows (${mb} MB)`;
+          el.textContent = `Windows Setup (${mb} MB)`;
         });
       }
 
       if (winPortable && winPortable.browser_download_url) {
+        const mb = Math.round(winPortable.size / (1024 * 1024));
         document.querySelectorAll("[data-win-portable]").forEach((el) => {
           el.setAttribute("href", winPortable.browser_download_url);
+        });
+        document.querySelectorAll("[data-portable-label]").forEach((el) => {
+          el.textContent = `Portable ZIP (${mb} MB)`;
+        });
+      }
+
+      if (release.zipball_url) {
+        document.querySelectorAll("[data-source-zip]").forEach((el) => {
+          el.setAttribute("href", `https://github.com/jinsu-2005/tower-to-galaxy-game/archive/refs/tags/${tag}.zip`);
         });
       }
 
       if (androidApk && androidApk.browser_download_url) {
-        const mb = (androidApk.size / (1024 * 1024)).toFixed(0);
+        const mb = Math.round(androidApk.size / (1024 * 1024));
         document.querySelectorAll("[data-android-apk]").forEach((el) => {
           el.setAttribute("href", androidApk.browser_download_url);
         });
         document.querySelectorAll("[data-android-label]").forEach((el) => {
-          el.textContent = `Android (${mb} MB)`;
+          el.textContent = `Android APK (${mb} MB)`;
         });
       }
 
@@ -82,11 +92,12 @@
     })
     .catch(() => {});
 
-  // Lightbox with keyboard + touch swipe support
+  // Lightbox with keyboard + touch swipe support + live counter
   const shots = Array.from(document.querySelectorAll(".shot"));
   const lightbox = document.getElementById("lightbox");
   const lbImg = document.getElementById("lb-img");
   const lbCaption = document.getElementById("lb-caption");
+  const lbCount = document.getElementById("lb-count");
   const lbClose = document.getElementById("lb-close");
   const lbPrev = document.getElementById("lb-prev");
   const lbNext = document.getElementById("lb-next");
@@ -103,6 +114,7 @@
     lbImg.src = img.getAttribute("src") || "";
     lbImg.alt = img.getAttribute("alt") || "";
     lbCaption.textContent = btn.getAttribute("data-caption") || "";
+    if (lbCount) lbCount.textContent = `${activeIdx + 1} / ${shots.length}`;
     lightbox.hidden = false;
     document.body.style.overflow = "hidden";
   };
