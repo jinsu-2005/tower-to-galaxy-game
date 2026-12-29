@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/capture_ttg_showcase.gd" id="1_ttgcap"]
+
+[node name="CaptureTtgShowcase" type="Node"]
+script = ExtResource("1_ttgcap")

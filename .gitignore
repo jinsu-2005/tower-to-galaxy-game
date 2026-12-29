@@ -1,0 +1,21 @@
+# Godot 4+ cache, credentials, and local exports
+.godot/
+.local_save/
+.secrets/
+assets/audio_raw/
+assets/icons_raw/
+sculta_src/
+builds/
+_site/
+export_credentials.cfg
+.godot/export_credentials.cfg
+*.keystore
+*.jks
+*.apk
+*.aab
+*.idsig
+*.tmp
+
+# OS / IDE noise
+.DS_Store
+Thumbs.db

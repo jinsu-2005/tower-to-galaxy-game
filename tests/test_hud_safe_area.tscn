@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://p0gvf6q16x58"]
+
+[ext_resource type="Script" path="res://tests/test_hud_safe_area.gd" id="1_dtdxg"]
+
+[node name="HudSafeAreaTestRunner" type="Node" unique_id=1101385046]
+script = ExtResource("1_dtdxg")

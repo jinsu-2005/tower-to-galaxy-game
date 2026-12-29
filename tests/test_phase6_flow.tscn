@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://6jkp42r2lw76"]
+
+[ext_resource type="Script" path="res://tests/test_phase6_flow.gd" id="1_dfvnh"]
+
+[node name="TestPhase6Flow" type="Node" unique_id=1754794483]
+script = ExtResource("1_dfvnh")

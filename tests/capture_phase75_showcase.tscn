@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c7svsh16sy5uk"]
+
+[ext_resource type="Script" path="res://tests/capture_phase75_showcase.gd" id="1_f04cg"]
+
+[node name="CapturePhase75Showcase" type="Node" unique_id=874684424]
+script = ExtResource("1_f04cg")

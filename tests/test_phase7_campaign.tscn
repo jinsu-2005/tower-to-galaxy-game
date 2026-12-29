@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bgjo8uhafqns4"]
+
+[ext_resource type="Script" path="res://tests/test_phase7_campaign.gd" id="1_ieh7x"]
+
+[node name="TestPhase7Campaign" type="Node" unique_id=161763751]
+script = ExtResource("1_ieh7x")
