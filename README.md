@@ -222,6 +222,7 @@ If you're curious about the behind-the-scenes notes, check out [docs/DESIGN_AND_
 
 - **Website:** [https://jinsu-2005.github.io/tower-to-galaxy-game/](https://jinsu-2005.github.io/tower-to-galaxy-game/)
 - **Microsoft Store:** [https://apps.microsoft.com/detail/9NX315PCD798](https://apps.microsoft.com/detail/9NX315PCD798)
+- **Privacy Policy:** [https://jinsu-2005.github.io/tower-to-galaxy-game/privacy.html](https://jinsu-2005.github.io/tower-to-galaxy-game/privacy.html)
 - **v2.0 Release:** [https://github.com/jinsu-2005/tower-to-galaxy-game/releases/tag/v2.0.0](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/tag/v2.0.0)
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 - **Want to help or report a bug?** See [CONTRIBUTING.md](CONTRIBUTING.md)
