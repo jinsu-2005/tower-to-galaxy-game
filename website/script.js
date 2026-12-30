@@ -60,7 +60,7 @@
           el.setAttribute("href", winSetup.browser_download_url);
         });
         document.querySelectorAll("[data-win-label]").forEach((el) => {
-          el.textContent = `Windows Setup (${mb} MB)`;
+          el.textContent = `Windows Installer (${mb} MB)`;
         });
       }
 
@@ -95,6 +95,9 @@
         document.querySelectorAll("[data-android-universal]").forEach((el) => {
           el.setAttribute("href", androidUniversal.browser_download_url);
           el.textContent = `Android Universal (${mb} MB)`;
+        });
+        document.querySelectorAll("[data-android-universal-short]").forEach((el) => {
+          el.setAttribute("href", androidUniversal.browser_download_url);
         });
       }
 
