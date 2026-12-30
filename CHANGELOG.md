@@ -6,7 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and ver
 ## [2.0.0] — 2026-12-29
 
 ### Added
-- **Windows Desktop Release (`TowerToGalaxy.exe`, Portable `.zip`, Inno Setup `.exe`, MS Store MSIX Stage):**
+- **Microsoft Store, Windows & Universal Android Release (`TowerToGalaxy.exe`, Portable `.zip`, Inno Setup `.exe`, Microsoft Store `9NX315PCD798`, Signed Universal Android APK):**
+  - Published live on Microsoft Store (`https://apps.microsoft.com/detail/9NX315PCD798`) and as a signed Universal ARM Android APK (`Android 7.0 – 17+`, `arm64-v8a` + `armeabi-v7a`, 16 KB page-aligned, `v2`/`v3` signed, `android.permission.VIBRATE` only).
   - Resizable `1280×720` default window with `F11` / `Alt+Enter` Borderless Fullscreen toggle, dynamic portrait/wide HUD layouts, centered `1140px` desktop play column, and keyboard/mouse controls (`Space`/`Enter`/`Click`, `Q`/`E`, `C`, `R`, `Esc`, `F11`).
   - Safe portable save routing (`<exe_dir>/save/` when `portable.txt` is present, falling back to `user://` for installed and Microsoft Store builds).
 - **Deep Galaxy Sky, Constellations & 3D Personal Best Line:**

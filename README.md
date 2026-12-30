@@ -11,29 +11,37 @@
 </p>
 
 <p align="center">
+  <a href="https://apps.microsoft.com/detail/9NX315PCD798">
+    <img src="media/badges/microsoft-store-badge.svg" height="58" alt="Get it from Microsoft Store" />
+  </a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk">
+    <img src="media/badges/android-apk-badge.svg" height="58" alt="Direct Download Android APK" />
+  </a>
+</p>
+
+<p align="center">
   <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/tag/v2.0.0">
     <img src="https://img.shields.io/badge/version-v2.0.0-F5C14E?style=for-the-badge&labelColor=131833" alt="Version 2.0.0" />
   </a>
   <a href="https://jinsu-2005.github.io/tower-to-galaxy-game/">
     <img src="https://img.shields.io/badge/play-website-2CA8A4?style=for-the-badge&labelColor=131833" alt="Play Website" />
   </a>
-  <img src="https://img.shields.io/badge/Windows_%26_Android-free_%26_offline-7B68EE?style=for-the-badge&labelColor=131833" alt="Windows and Android Free and Offline" />
-  <!-- Swap href to the live Microsoft Store link once approved today -->
-  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/tag/v2.0.0">
-    <img src="https://img.shields.io/badge/Microsoft_Store-launching_today-0078D4?style=for-the-badge&logo=microsoft&logoColor=white&labelColor=131833" alt="Microsoft Store Launching Today" />
-  </a>
+  <img src="https://img.shields.io/badge/Android_7.0%2B_%26_Windows-free_%26_offline-7B68EE?style=for-the-badge&labelColor=131833" alt="Android 7.0+ and Windows Free and Offline" />
 </p>
 
 <p align="center">
   <a href="https://jinsu-2005.github.io/tower-to-galaxy-game/"><strong>Website</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Setup.exe"><strong>Windows Setup (.exe)</strong></a>
+  <a href="https://apps.microsoft.com/detail/9NX315PCD798"><strong>Microsoft Store</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk"><strong>Android (.apk)</strong></a>
+  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk"><strong>Android APK</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Portable_win64.zip"><strong>Portable (.zip)</strong></a>
+  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Setup.exe"><strong>Windows Setup</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/archive/refs/tags/v2.0.0.zip"><strong>Source (.zip)</strong></a>
+  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Portable_win64.zip"><strong>Portable ZIP</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/archive/refs/tags/v2.0.0.zip"><strong>Source ZIP</strong></a>
 </p>
 
 ---
@@ -70,21 +78,12 @@
         <sub>Direct file: <a href="media/tower_to_galaxy_trailer.mp4">tower_to_galaxy_trailer.mp4</a></sub>
       </p>
       <p>
-        <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Setup.exe">
-          <img src="https://img.shields.io/badge/Windows_Setup-31_MB_EXE-F5C14E?style=for-the-badge&labelColor=131833" alt="Download Windows Setup EXE" />
+        <a href="https://apps.microsoft.com/detail/9NX315PCD798">
+          <img src="media/badges/microsoft-store-badge.svg" height="50" alt="Get it from Microsoft Store" />
         </a>
         <br/>
         <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk">
-          <img src="https://img.shields.io/badge/Android_APK-29_MB_ARM64-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=131833" alt="Download Android APK" />
-        </a>
-        <br/>
-        <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Portable_win64.zip">
-          <img src="https://img.shields.io/badge/Windows_Portable-40_MB_ZIP-2CA8A4?style=for-the-badge&labelColor=131833" alt="Download Windows Portable ZIP" />
-        </a>
-        <br/>
-        <!-- Swap href to your Microsoft Store URL once certified today -->
-        <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/tag/v2.0.0">
-          <img src="https://img.shields.io/badge/Microsoft_Store-Coming_Today-0078D4?style=for-the-badge&logo=microsoft&logoColor=white&labelColor=131833" alt="Microsoft Store Coming Today" />
+          <img src="media/badges/android-apk-badge.svg" height="50" alt="Direct Download Android APK" />
         </a>
       </p>
     </td>
@@ -156,21 +155,21 @@ I wanted something calm, clean, and actually fun to get good at — whether you'
 
 ## Direct Download Links (v2.0.0)
 
-| Build | Size | Direct Link |
-| :--- | :--- | :--- |
-| **Android APK (ARM64, Signed)** | `29 MB` | [TowerToGalaxy_v2.0.0_release.apk](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk) |
-| **Windows Installer** | `31 MB` | [TowerToGalaxy_v2.0.0_Setup.exe](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Setup.exe) |
-| **Windows Portable** | `40 MB` | [TowerToGalaxy_v2.0.0_Portable_win64.zip](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Portable_win64.zip) |
-| **Source Code (ZIP)** | — | [v2.0.0.zip](https://github.com/jinsu-2005/tower-to-galaxy-game/archive/refs/tags/v2.0.0.zip) |
-| **Source Code (TAR.GZ)** | — | [v2.0.0.tar.gz](https://github.com/jinsu-2005/tower-to-galaxy-game/archive/refs/tags/v2.0.0.tar.gz) |
-| **Source Repository** | — | [github.com/jinsu-2005/tower-to-galaxy-game](https://github.com/jinsu-2005/tower-to-galaxy-game) |
-| **Microsoft Store** | — | Launching today! *(Will link straight to Store once approved)* |
+| Build | Platform | Size | Direct Link |
+| :--- | :--- | :--- | :--- |
+| **Microsoft Store** | Windows 10 / 11 | Store | [Get on Microsoft Store](https://apps.microsoft.com/detail/9NX315PCD798) |
+| **Android APK (Signed Universal)** | Android 7.0 – 17+ (32-bit &amp; 64-bit) | `54 MB` | [TowerToGalaxy_v2.0.0_release.apk](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk) |
+| **Windows Installer** | Windows 10 / 11 (64-bit) | `31 MB` | [TowerToGalaxy_v2.0.0_Setup.exe](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Setup.exe) |
+| **Windows Portable** | Windows 10 / 11 (64-bit) | `40 MB` | [TowerToGalaxy_v2.0.0_Portable_win64.zip](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Portable_win64.zip) |
+| **Source Code (ZIP)** | All | — | [v2.0.0.zip](https://github.com/jinsu-2005/tower-to-galaxy-game/archive/refs/tags/v2.0.0.zip) |
+| **Source Code (TAR.GZ)** | All | — | [v2.0.0.tar.gz](https://github.com/jinsu-2005/tower-to-galaxy-game/archive/refs/tags/v2.0.0.tar.gz) |
+| **Source Repository** | GitHub | — | [github.com/jinsu-2005/tower-to-galaxy-game](https://github.com/jinsu-2005/tower-to-galaxy-game) |
 
 ---
 
 ## What's New in v2.0
 
-- **Now on Windows & Android** — Full widescreen desktop layout, keyboard & mouse controls, windowed or fullscreen mode, and the exact same game on your phone.
+- **Now on Microsoft Store, Windows & Android** — Install straight from the Microsoft Store, grab the Windows installer/portable ZIP, or download the signed Android APK (`Android 7.0+`, both 32-bit & 64-bit).
 - **Deep Galaxy Sky & Constellations** — Climb past the clouds into starry nights, glowing constellation lines, shooting stars, and a floating **Best Height** ring showing your record.
 - **Cleaner Drop Guide** — A grounded contact shadow lands right on top of your tower (and glows gold when you line up a perfect drop).
 - **Musical Combo Streaks** — Chain perfect drops for rising chimes, tower stabilization, and **CLUTCH!** saves when you barely stay on the edge.
@@ -222,6 +221,7 @@ If you're curious about the behind-the-scenes notes, check out [docs/DESIGN_AND_
 ## Links & Credits
 
 - **Website:** [https://jinsu-2005.github.io/tower-to-galaxy-game/](https://jinsu-2005.github.io/tower-to-galaxy-game/)
+- **Microsoft Store:** [https://apps.microsoft.com/detail/9NX315PCD798](https://apps.microsoft.com/detail/9NX315PCD798)
 - **v2.0 Release:** [https://github.com/jinsu-2005/tower-to-galaxy-game/releases/tag/v2.0.0](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/tag/v2.0.0)
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 - **Want to help or report a bug?** See [CONTRIBUTING.md](CONTRIBUTING.md)

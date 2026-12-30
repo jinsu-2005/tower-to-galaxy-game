@@ -1,13 +1,13 @@
 (() => {
   const REPO_API = "https://api.github.com/repos/jinsu-2005/tower-to-galaxy-game/releases/latest";
-  // Once Microsoft Store certifies the listing today, paste the live Store URL here:
-  const MS_STORE_URL = "";
+  const MS_STORE_URL = "https://apps.microsoft.com/detail/9NX315PCD798";
 
-  // Wire Microsoft Store badge immediately if live URL is configured
-  const msBadge = document.getElementById("ms-store-badge");
-  const msKicker = document.getElementById("ms-store-kicker");
-  if (msBadge && MS_STORE_URL) {
-    msBadge.setAttribute("href", MS_STORE_URL);
+  // Keep Microsoft Store buttons synced
+  if (MS_STORE_URL) {
+    document.querySelectorAll("[data-ms-store]").forEach((el) => {
+      el.setAttribute("href", MS_STORE_URL);
+    });
+    const msKicker = document.getElementById("ms-store-kicker");
     if (msKicker) msKicker.textContent = "Get it from";
   }
 
