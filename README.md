@@ -15,8 +15,8 @@
     <img src="media/badges/microsoft-store-badge.svg" height="58" alt="Get it from Microsoft Store" />
   </a>
   &nbsp;&nbsp;
-  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk">
-    <img src="media/badges/android-apk-badge.svg" height="58" alt="Direct Download Android APK" />
+  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_arm64.apk">
+    <img src="media/badges/android-apk-badge.svg" height="58" alt="Direct Download Android APK (64-bit ARM)" />
   </a>
 </p>
 
@@ -35,7 +35,7 @@
   &nbsp;&middot;&nbsp;
   <a href="https://apps.microsoft.com/detail/9NX315PCD798"><strong>Microsoft Store</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk"><strong>Android APK</strong></a>
+  <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_arm64.apk"><strong>Android APK (ARM64)</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Setup.exe"><strong>Windows Setup</strong></a>
   &nbsp;&middot;&nbsp;
@@ -82,8 +82,8 @@
           <img src="media/badges/microsoft-store-badge.svg" height="50" alt="Get it from Microsoft Store" />
         </a>
         <br/>
-        <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk">
-          <img src="media/badges/android-apk-badge.svg" height="50" alt="Direct Download Android APK" />
+        <a href="https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_arm64.apk">
+          <img src="media/badges/android-apk-badge.svg" height="50" alt="Direct Download Android APK (64-bit ARM)" />
         </a>
       </p>
     </td>
@@ -158,7 +158,8 @@ I wanted something calm, clean, and actually fun to get good at — whether you'
 | Build | Platform | Size | Direct Link |
 | :--- | :--- | :--- | :--- |
 | **Microsoft Store** | Windows 10 / 11 | Store | [Get on Microsoft Store](https://apps.microsoft.com/detail/9NX315PCD798) |
-| **Android APK (Signed Universal)** | Android 7.0 – 17+ (32-bit &amp; 64-bit) | `54 MB` | [TowerToGalaxy_v2.0.0_release.apk](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk) |
+| **Android APK (`arm64-v8a`, Recommended)** | Android 7.0 – 17+ (64-bit) | `29 MB` | [TowerToGalaxy_v2.0.0_arm64.apk](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_arm64.apk) |
+| **Android APK (Universal)** | Android 7.0 – 17+ (32-bit &amp; 64-bit) | `54 MB` | [TowerToGalaxy_v2.0.0_release.apk](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_release.apk) |
 | **Windows Installer** | Windows 10 / 11 (64-bit) | `31 MB` | [TowerToGalaxy_v2.0.0_Setup.exe](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Setup.exe) |
 | **Windows Portable** | Windows 10 / 11 (64-bit) | `40 MB` | [TowerToGalaxy_v2.0.0_Portable_win64.zip](https://github.com/jinsu-2005/tower-to-galaxy-game/releases/download/v2.0.0/TowerToGalaxy_v2.0.0_Portable_win64.zip) |
 | **Source Code (ZIP)** | All | — | [v2.0.0.zip](https://github.com/jinsu-2005/tower-to-galaxy-game/archive/refs/tags/v2.0.0.zip) |

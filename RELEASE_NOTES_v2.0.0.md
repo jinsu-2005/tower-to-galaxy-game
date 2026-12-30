@@ -16,7 +16,8 @@
 
 ## Downloads
 - **Microsoft Store (Windows 10/11):** https://apps.microsoft.com/detail/9NX315PCD798
-- **`TowerToGalaxy_v2.0.0_release.apk`** (`53.6 MB`) — Signed Universal Android 7.0+ APK (`arm64-v8a` + `armeabi-v7a`, 16 KB page-aligned, `v2`/`v3` signed, zero ads, 100% offline). *(Note: If you previously installed an older debug test build, uninstall it from all phone user profiles first so Android accepts the release signature.)*
+- **`TowerToGalaxy_v2.0.0_arm64.apk`** (`29.3 MB`) — **Recommended for most Android phones** (`arm64-v8a` 64-bit, Android 7.0 – 17+, 16 KB page-aligned, `v2`/`v3` signed, zero ads, 100% offline).
+- **`TowerToGalaxy_v2.0.0_release.apk`** (`53.6 MB`) — Signed Universal Android 7.0+ APK (`arm64-v8a` + `armeabi-v7a` for older 32-bit phones, 16 KB page-aligned, `v2`/`v3` signed). *(Note: If you previously installed an older debug test build, uninstall it from all phone user profiles first so Android accepts the release signature.)*
 - **`TowerToGalaxy_v2.0.0_Setup.exe`** (`31.0 MB`) — Standard Windows 64-bit installer (Start Menu + Desktop shortcut + clean uninstaller).
 - **`TowerToGalaxy_v2.0.0_Portable_win64.zip`** (`39.7 MB`) — Portable Windows 64-bit build (unzip anywhere and run `TowerToGalaxy.exe`; saves stay inside `save/`).
 

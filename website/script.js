@@ -49,7 +49,10 @@
 
       const winSetup = release.assets.find((a) => /setup\.exe$/i.test(a.name || ""));
       const winPortable = release.assets.find((a) => /portable.*\.zip$/i.test(a.name || ""));
-      const androidApk = release.assets.find((a) => /\.apk$/i.test(a.name || ""));
+      const androidArm64 =
+        release.assets.find((a) => /arm64\.apk$/i.test(a.name || "")) ||
+        release.assets.find((a) => /\.apk$/i.test(a.name || ""));
+      const androidUniversal = release.assets.find((a) => /(release|universal)\.apk$/i.test(a.name || ""));
 
       if (winSetup && winSetup.browser_download_url) {
         const mb = Math.round(winSetup.size / (1024 * 1024));
@@ -77,13 +80,21 @@
         });
       }
 
-      if (androidApk && androidApk.browser_download_url) {
-        const mb = Math.round(androidApk.size / (1024 * 1024));
+      if (androidArm64 && androidArm64.browser_download_url) {
+        const mb = Math.round(androidArm64.size / (1024 * 1024));
         document.querySelectorAll("[data-android-apk]").forEach((el) => {
-          el.setAttribute("href", androidApk.browser_download_url);
+          el.setAttribute("href", androidArm64.browser_download_url);
         });
         document.querySelectorAll("[data-android-label]").forEach((el) => {
           el.textContent = `Android APK (${mb} MB)`;
+        });
+      }
+
+      if (androidUniversal && androidUniversal.browser_download_url) {
+        const mb = Math.round(androidUniversal.size / (1024 * 1024));
+        document.querySelectorAll("[data-android-universal]").forEach((el) => {
+          el.setAttribute("href", androidUniversal.browser_download_url);
+          el.textContent = `Android Universal (${mb} MB)`;
         });
       }
 
